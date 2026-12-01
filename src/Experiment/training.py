@@ -341,6 +341,49 @@ def read_metrics(run_dir):
     return pd.concat(frames, ignore_index=True).groupby("epoch", as_index=False).last()
 
 
+
+# =============================================================================
+# An ensemble's members shared between GPUs
+# =============================================================================
+
+def member_group(world_size, rank, batch, members):
+    """
+    How the GPUs share a batch of `batch` samples x `members` rollouts each, data parallel. With at least as many
+    samples as GPUs every GPU takes whole samples. With more GPUs than samples, G = world_size // batch
+    consecutive GPUs (on one node) share each sample, each rolling out members / G of its members.
+
+    Returns (G, members_here, replicas, replica):
+      G             GPUs sharing each sample (1: whole samples on every GPU)
+      members_here  rollouts of each sample on this GPU
+      replicas      sample streams (world_size // G): the sampler splits the batch into this many shares
+      replica       this GPU's share (rank // G)
+    """
+    G = max(1, world_size // batch)
+    if world_size % G or members % G or batch % (world_size // G):
+        raise ValueError(f"{world_size} GPUs cannot share {batch} samples x {members} members evenly")
+    return G, members // G, world_size // G, rank // G
+
+
+def gather_members(x, members_here, group):
+    """
+    x (B * members_here, ...): this GPU's members of its B samples, sample by sample (as repeat_interleave lays
+    them out). Returns (B * members_here * G, ...): every member of those samples from the G GPUs of `group`,
+    sample by sample, this group's first GPU's members first. group None (G = 1): x itself.
+
+    Gradients pass back through the gather: each GPU's members get the gradient of the loss summed over the G GPUs
+    of the group. Every GPU of a group computes the same loss of its sample, so with the gradients averaged over
+    all GPUs (data parallel) every sample counts as much as when one GPU held all its members: G copies of its
+    gradient, averaged over G times as many GPUs.
+    """
+    if group is None:
+        return x
+    from torch.distributed.nn.functional import all_gather
+
+    parts = all_gather(x.contiguous(), group=group)
+    b = x.shape[0] // members_here
+    return torch.stack([part.reshape(b, members_here, *x.shape[1:]) for part in parts], dim=1).reshape(-1, *x.shape[1:])
+
+
 class EpochTimer(Callback):
     """
     Wall-clock seconds of every training epoch (validation included), kept in

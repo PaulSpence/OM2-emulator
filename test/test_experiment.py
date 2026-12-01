@@ -51,7 +51,7 @@ from Experiment import (  # noqa: E402
     run_control,
     run_skill_test,
 )
-from Experiment.training import PerVariableError, RolloutSchedule  # noqa: E402
+from Experiment.training import PerVariableError, RolloutSchedule, gather_members, member_group  # noqa: E402
 
 PROGNOSTIC = ["ocean_heat_content_2d"]
 FORCING = ["total_surface_heat_flx", "tau_x", "tau_y"]
@@ -2152,3 +2152,69 @@ def test_grid_scale_dissipation():
     # Unstable strengths are refused.
     with pytest.raises(AssertionError):
         GridScaleDissipation(mask, 0.2)
+
+
+def test_member_group():
+    # 8 GPUs, 8 samples x 4 members: whole samples, as on one node.
+    assert member_group(8, 5, 8, 4) == (1, 4, 8, 5)
+    # 16 GPUs: pairs of consecutive GPUs share a sample, 2 members each.
+    assert member_group(16, 0, 8, 4) == (2, 2, 8, 0)
+    assert member_group(16, 7, 8, 4) == (2, 2, 8, 3)
+    # Deterministic: 16 samples over 16 GPUs.
+    assert member_group(16, 3, 16, 1) == (1, 1, 16, 3)
+    # Uneven splits are refused.
+    with pytest.raises(ValueError):
+        member_group(32, 0, 16, 1)    # 2 GPUs per sample, but 1 member cannot be shared
+    with pytest.raises(ValueError):
+        member_group(12, 0, 8, 4)
+
+
+def _gather_members_worker(rank, size, port, x_all, out):
+    import torch.distributed as dist
+
+    dist.init_process_group("gloo", init_method=f"tcp://127.0.0.1:{port}", rank=rank, world_size=size)
+    try:
+        # x_all: (B, M, D) the members of B samples; this process holds members [rank * m, (rank + 1) * m).
+        b, M, _ = x_all.shape
+        m = M // size
+        x = x_all[:, rank * m:(rank + 1) * m].reshape(b * m, -1).clone().requires_grad_(True)
+        gathered = gather_members(x, m, dist.group.WORLD)
+        loss = (gathered.reshape(b, M, -1) * torch.arange(1.0, M + 1)[None, :, None]).pow(2).sum()
+        loss.backward()
+        out[rank] = (gathered.detach(), x.grad.detach(), loss.detach())
+    finally:
+        dist.destroy_process_group()
+
+
+def test_gather_members_matches_one_gpu():
+    import socket
+
+    import torch.multiprocessing as mp
+
+    torch.manual_seed(0)
+    B, M, D, G = 2, 4, 3, 2
+    x_all = torch.randn(B, M, D)
+    # One GPU with every member: the reference loss and gradient.
+    x_ref = x_all.reshape(B * M, D).clone().requires_grad_(True)
+    loss_ref = (x_ref.reshape(B, M, D) * torch.arange(1.0, M + 1)[None, :, None]).pow(2).sum()
+    loss_ref.backward()
+    # G processes, M / G members each.
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    out = mp.Manager().dict()
+    mp.spawn(_gather_members_worker, args=(G, port, x_all, out), nprocs=G)
+    m = M // G
+    for rank in range(G):
+        gathered, grad, loss = out[rank]
+        # Every process sees every member, in the same order as one GPU, and the same loss.
+        torch.testing.assert_close(gathered, x_all.reshape(B * M, D))
+        torch.testing.assert_close(loss, loss_ref.detach())
+        # Its members' gradient is the group's sum: G times one GPU's, which data-parallel averaging over G times
+        # as many GPUs brings back to one GPU's.
+        ref = x_ref.grad.reshape(B, M, D)[:, rank * m:(rank + 1) * m].reshape(B * m, D)
+        torch.testing.assert_close(grad, G * ref)
+    # No group: unchanged.
+    x = torch.randn(4, 3)
+    assert gather_members(x, 4, None) is x
+

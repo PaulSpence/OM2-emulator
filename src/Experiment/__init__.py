@@ -95,7 +95,7 @@ from .plots import (
     prognostic_variables,
 )
 from .training import (
-    EmulatorModule, build_module, build_trainer, check_gpu, prepare_resume, read_metrics,
+    EmulatorModule, build_module, build_trainer, check_gpu, gather_members, member_group, prepare_resume, read_metrics,
     training_minutes,
 )
 
@@ -184,6 +184,8 @@ __all__ = [
     "build_module",
     "build_trainer",
     "check_gpu",
+    "gather_members",
+    "member_group",
     "prepare_resume",
     "read_metrics",
     "training_minutes",

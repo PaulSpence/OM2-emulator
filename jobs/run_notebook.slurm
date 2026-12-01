@@ -1,6 +1,7 @@
 #!/bin/bash
-# Run a notebook from notebooks/ headless on one whole Setonix GPU node (Pawsey): 8 MI250X GCDs, data-parallel
-# training. The Slurm counterpart of run_notebook.pbs (Gadi).
+# Run a notebook from notebooks/ headless on whole Setonix GPU nodes (Pawsey): 8 MI250X GCDs each, data-parallel
+# training. The Slurm counterpart of run_notebook.pbs (Gadi). One node by default. sbatch -N 2 runs on 16 GCDs (same
+# results) but measured no faster: CRPS stage 2 took 3.5 min an epoch on 2 nodes against 2.7 on 1 (1 Dec 2026).
 #
 #   sbatch --export=ALL,NOTEBOOK=Ocean_Emulator_UNet,SEED=42,NOTEBOOK_COMMIT=$(git rev-parse HEAD) jobs/run_notebook.slurm
 #   sbatch -J om2-crps43 --export=ALL,NOTEBOOK=Ocean_Emulator_UNet_CRPS,SEED=43,NOTEBOOK_COMMIT=$(git rev-parse HEAD) jobs/run_notebook.slurm
@@ -45,19 +46,20 @@ if [ "$(stat -c %s "$WEATHER" 2>/dev/null || echo 0)" != "$WEATHER_BYTES" ]; the
 fi
 touch "$WEATHER"
 
-# To the node's NVMe, in 16 parallel 64 MiB-block streams (one stream reads /scratch at ~260 MB/s).
+# To every node's NVMe, in 16 parallel 64 MiB-block streams per node (one stream reads /scratch at ~260 MB/s).
 LOCAL_WEATHER=/tmp/om2-emulator/coupler_weather_all_v1.pt
-mkdir -p "$(dirname "$LOCAL_WEATHER")"
 START=$(date +%s)
 BLOCKS=$(( (WEATHER_BYTES + 67108863) / 67108864 ))
 PER=$(( (BLOCKS + 15) / 16 ))
-for i in $(seq 0 15); do
-    dd if="$WEATHER" of="$LOCAL_WEATHER" bs=64M skip=$((i * PER)) seek=$((i * PER)) count=$PER \
-       conv=notrunc,sparse status=none &
-done
-wait
-[ "$(stat -c %s "$LOCAL_WEATHER")" = "$WEATHER_BYTES" ] || { echo "Staging the weather cache failed"; exit 1; }
-echo "Weather cache on the node's NVMe in $(( $(date +%s) - START )) s"
+srun -N "$SLURM_NNODES" --ntasks-per-node=1 -c 16 bash -c "
+    mkdir -p $(dirname "$LOCAL_WEATHER")
+    for i in \$(seq 0 15); do
+        dd if=$WEATHER of=$LOCAL_WEATHER bs=64M skip=\$((i * $PER)) seek=\$((i * $PER)) count=$PER conv=notrunc,sparse status=none &
+    done
+    wait
+    [ \$(stat -c %s $LOCAL_WEATHER) = $WEATHER_BYTES ] || { echo \"Staging the weather cache failed on \$(hostname)\"; exit 1; }
+"
+echo "Weather cache on the NVMe of all $SLURM_NNODES nodes in $(( $(date +%s) - START )) s"
 
 cd "$REPO"
 mkdir -p runs
@@ -75,9 +77,11 @@ else
 fi
 echo "Job ${SLURM_JOB_ID} on $(hostname) at $(date); ${NOTEBOOK} seed ${SEED} from commit ${COMMIT}"
 
-# torch.compile's caches on scratch, not in $HOME (1 GB quota).
-export TRITON_CACHE_DIR=/scratch/pawsey0364/txs156/.triton_cache
-export TORCHINDUCTOR_CACHE_DIR=/scratch/pawsey0364/txs156/.inductor_cache
+# torch.compile's caches on each node's /tmp, one per job (not in $HOME: 1 GB quota). A cache shared on /scratch
+# stalled a run when two jobs started at once (ranks stuck before an early collective); recompiling costs each job
+# about 2-3 minutes in its first epoch.
+export TRITON_CACHE_DIR=/tmp/triton_$SLURM_JOB_ID
+export TORCHINDUCTOR_CACHE_DIR=/tmp/inductor_$SLURM_JOB_ID
 # The notebooks set PYTORCH_CUDA_ALLOC_CONF; this is the same setting under its device-generic name, which ROCm
 # builds read (checked on an MI250X).
 export PYTORCH_ALLOC_CONF=expandable_segments:True
@@ -90,17 +94,18 @@ export PYTORCH_ALLOC_CONF=expandable_segments:True
 export MIOPEN_FIND_MODE=FAST
 KERNEL_CACHE=/scratch/pawsey0364/txs156/.miopen_cache
 export MIOPEN_USER_DB_PATH=/tmp/miopen/db MIOPEN_CUSTOM_CACHE_DIR=/tmp/miopen/cache AMD_COMGR_CACHE_DIR=/tmp/miopen/comgr
-mkdir -p "$KERNEL_CACHE" /tmp/miopen/db /tmp/miopen/cache /tmp/miopen/comgr
-cp -r "$KERNEL_CACHE"/. /tmp/miopen/ 2>/dev/null || true
+mkdir -p "$KERNEL_CACHE"
+srun -N "$SLURM_NNODES" --ntasks-per-node=1 bash -c "mkdir -p /tmp/miopen/db /tmp/miopen/cache /tmp/miopen/comgr
+                                                    cp -r $KERNEL_CACHE/. /tmp/miopen/ 2>/dev/null || true"
 trap 'rsync -a /tmp/miopen/ "$KERNEL_CACHE"/ || true' EXIT
 
 module load pytorch/2.13.0-rocm7.2.4
 # Inside the container, with the venv (lightning, xarray, netCDF4, ...); the kernel is the venv's "om2-emulator"
 # kernelspec (the default python3 kernel would run the container's python, without them). Every task sees all 8
-# GCDs and uses the one its task number names. Copies 1-7 end their kernel after training on purpose (os._exit),
-# which nbconvert reports as an error: only copy 0's exit status counts. The kernels talk to nbconvert over
-# Unix sockets in a folder of their own (ipc): 8 kernels picking random TCP ports at once collided.
-srun -N 1 -n 8 -c 8 --gres=gpu:8 bash -c "
+# GCDs of its node and uses the one its task number on the node names. Copies other than 0 end their kernel after
+# training on purpose (os._exit), which nbconvert reports as an error: only copy 0's exit status counts. The kernels talk to nbconvert over
+# Unix sockets in a folder of their own (ipc): 8 kernels on a node picking random TCP ports at once collided.
+srun -N "$SLURM_NNODES" -n "$SLURM_NTASKS" -c 8 --gres=gpu:8 bash -c "
     source $VENV/bin/activate
     export JUPYTER_PATH=$VENV/share/jupyter
     export JUPYTER_RUNTIME_DIR=/tmp/jupyter_\${SLURM_JOB_ID}_\$SLURM_PROCID
@@ -119,6 +124,6 @@ srun -N 1 -n 8 -c 8 --gres=gpu:8 bash -c "
         '$INPUT' > runs/${NAME}_copy\$SLURM_PROCID.out 2>&1 \
     || [ \$SLURM_PROCID != 0 ]
 "
-rm -f runs/${NAME}_copy[1-7].ipynb runs/${NAME}_copy[1-7].out
+rm -f runs/${NAME}_copy[1-9]*.ipynb runs/${NAME}_copy[1-9]*.out
 
 echo "Finished at $(date)"
