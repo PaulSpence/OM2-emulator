@@ -23,13 +23,15 @@ What ACCESS-OM2 does (1deg_jra55_iaf_omip2_cycle6; cice5 9864af2, libaccessom2 4
     the ice, ice-ocean stress), frazil.
 
 How the emulator's coupler does the same, per month:
-    flux = ACCESS-OM2's flux of the month  -  B(ACCESS-OM2's surface)  +  B(the emulator's surface)
-where B is the part above that depends on the ocean surface: the open-ocean fluxes, computed exactly as CICE
-does from every 3-hourly JRA55-do record of the month and averaged, and the salinity restoring (as the
-freshwater flux it equals; the data's freshwater flux leaves it out, so ACCESS-OM2's flux has none to remove
-and the restoring enters as R(the emulator's SSS) - R(ACCESS-OM2's SSS), in which the target cancels). The surface-dependent part
-responds to the emulator's surface exactly as ACCESS-OM2's bulk formulae do. Offline check (2010, MOM's daily SST and currents): this port reproduces MOM's recorded
-open-ocean sensible, latent, longwave and evaporation fluxes with R^2 = 1.0000.
+    flux = ACCESS-OM2's flux of the month  -  B(ACCESS-OM2's surface)  +  B(the emulator's surface)  +  R(the emulator's SSS)
+where B is the part above that depends on the ocean surface and is in ACCESS-OM2's flux: the open-ocean fluxes,
+computed exactly as CICE does from every 3-hourly JRA55-do record of the month and averaged. R is MOM's salinity
+restoring towards its WOA13 target, as the freshwater flux it equals. The data's freshwater flux leaves the
+restoring out (MOM applies it as a salt flux), so there is nothing of it to take out of ACCESS-OM2's flux: the
+coupler adds the whole of R(the emulator's SSS), target included, as MOM would. The surface-dependent part
+responds to the emulator's surface exactly as ACCESS-OM2's bulk formulae and restoring do. Offline check (2010,
+MOM's daily SST and currents): this port reproduces MOM's recorded open-ocean sensible, latent, longwave and
+evaporation fluxes with R^2 = 1.0000.
 
 The surface B sees: SST, the surface currents u_surf, v_surf and SSS (all four predicted by the emulator), the
 month's sea-ice concentration (prescribed: CICE monthly aice_m of the same run) and the mass of MOM's top cell
@@ -39,6 +41,19 @@ Lagged surface: to predict month t+1 the emulator needs the fluxes of month t+1,
 month t+1, which it has not predicted yet. So B(the emulator's surface) uses its surface ANOMALY (z-score) of
 month t laid on the climatology of month t+1 (an explicit step for the air-sea feedback).
 
+Cost of the monthly step: ACCESS-OM2 couples explicitly too (the fluxes see the surface of the previous coupling
+step), but its step is hours and the emulator's is a month. Over a month the real SST adjusts to that month's
+weather (a cold, windy month cools it), which limits its heat loss and evaporation; the lagged SST has not, so the
+bulk formulae take out too much heat and evaporate too much water. On ACCESS-OM2's own surface (2005-2018) the
+coupler's net flux is -0.67 W/m2 and -6.7 kg/m2/yr against ACCESS-OM2's +0.22 and +0.62: a bias of -0.9 W/m2 and
+-7 kg/m2/yr, ~90 % from lagging the SST (the currents ~10 %), mostly September-February, in the tropics and
+subtropics. Trained through the coupler, the emulator partly compensates: on its own 2005-2018 hindcast the net flux
+is +0.06 W/m2 and -0.90 kg/m2/yr. Iterating the coupling (fluxes recomputed from the emulator's prediction of t+1,
+then predicting again) removes most of it (-0.15 W/m2, -1.1 kg/m2/yr offline) but changes ACCESS-OM2's coupling
+sequence, so the emulator would no longer replace MOM in place: it is not used. The native remedy is a shorter step
+(e.g. 5-daily). That needs sub-monthly column heat and salt content, which no ACCESS-OM2 run on ik11 or cj50 saves
+(3D temperature and salinity are monthly at best), so it would need a new ACCESS-OM2 run with extended output.
+
 No truth in the flux: B(ACCESS-OM2's surface) is taken at ACCESS-OM2's surface of month t+1 itself, not lagged.
 The rest, ACCESS-OM2's flux minus it, is then what does not depend on the ocean surface (radiation, rain,
 runoff, the sea-ice terms). Lagged, the rest also held B(ACCESS-OM2's surface of t+1) - B(of t), i.e.
@@ -46,6 +61,12 @@ ACCESS-OM2's own SST and SSS change over the month being predicted, which the em
 forcing: it learned to over-weight the flux (~2.5 times ACCESS-OM2's freshwater-content response, ~10 times the
 heat-content response), the more so the longer its training rollouts. The price: on ACCESS-OM2's own previous
 surface the coupler gives ACCESS-OM2's flux minus that month's B change, not ACCESS-OM2's flux exactly.
+The restoring must not be taken out the same way: ACCESS-OM2's flux has none, so subtracting R(ACCESS-OM2's SSS of
+t+1), as the coupler did when it used R(the emulator's SSS) - R(ACCESS-OM2's SSS) to cancel the target, put
+k (ACCESS-OM2's SSS of t+1 - the emulator's SSS of t) into the forcing: a nudge towards the true answer. Its
+correlation with ACCESS-OM2's freshwater-content change was 0.48 (the real flux's 0.20), and in training rollouts
+the loss rewarded a ~20 times stronger response to it than to the real flux, so the networks over-responded to
+the freshwater flux 2-3 times.
 
 Inputs are read straight from where they live (nothing is copied): JRA55-do from /g/data/qv56, the remapping
 weights and the CICE and MOM output from /g/data/ik11. They are read once, for the months a run needs, and kept on the
@@ -241,20 +262,20 @@ def saturation_vapour_pressure(t):
     return torch.where(t <= t_ice - 20.0, es_ice, torch.where(t >= t_ice, es_water, blend))
 
 
-def salinity_restoring(sss, top_cell_mass, cell_area):
+def salinity_restoring(sss, target, top_cell_mass, cell_area):
     """
     MOM5's sea-surface salinity restoring as ACCESS-OM2 runs it (ocean_sbc_nml: salt_restore_as_salt_flux,
     salt_restore_tscale = 21.28 days, zero_net_salt_restore, salt_restore_under_ice, no cap on the difference),
-    as the freshwater flux it equals (kg/m2/s, into the ocean: -1000 x salt flux / S_REF, the data's convention),
-    leaving out the terms without SSS (the target's), which cancel in the coupler's R(emulator) - R(ACCESS-OM2):
+    as the freshwater flux it equals (kg/m2/s, into the ocean: -1000 x salt flux / S_REF, the data's convention):
         MOM's salt flux = rho_dzt(top) (S_target - SSS) / (1000 tau), minus its ocean (area-weighted) mean
-        R(SSS)          = rho_dzt(top) (SSS - S_REF) / (tau S_REF),     minus its ocean mean
+        R(SSS)          = rho_dzt(top) (SSS - S_target) / (tau S_REF),  minus its ocean mean
+    S_target is MOM's salt_sfc_restore.nc (WOA13 monthly SSS) for the month.
     Offline check (1958, ACCESS-OM2's monthly sfc_salt_flux_restore against rho_dzt (S_target - sss)): R^2 = 0.999,
     tau = 21.1-21.4 days.
 
-    sss (B, cells) psu; top_cell_mass (B, cells) kg/m2; cell_area (cells,) m2. Returns (B, cells).
+    sss, target (B, cells) psu; top_cell_mass (B, cells) kg/m2; cell_area (cells,) m2. Returns (B, cells).
     """
-    restoring = top_cell_mass * (sss - S_REF) / (SALT_RESTORE_TSCALE * S_REF)   # S_REF: only to keep the numbers small
+    restoring = top_cell_mass * (sss - target) / (SALT_RESTORE_TSCALE * S_REF)
     weight = (cell_area / cell_area.sum()).to(restoring.dtype)
     return restoring - (restoring * weight).sum(dim=-1, keepdim=True)
 
@@ -403,7 +424,7 @@ class PhysicalCoupler(nn.Module):
     """
 
     def __init__(self, inputs, true_state_z, true_fluxes, surface_channels, state_mean, state_std,
-                 forcing_mean, forcing_scale, mask, area):
+                 forcing_mean, forcing_scale, mask, area, restoring_target):
         """
         inputs           : from read_coupler_inputs (the weather on the GPU or in host memory, the rest on the GPU)
         true_state_z     : (T, P, H, W) ACCESS-OM2's states (z-scores), the whole time axis
@@ -412,9 +433,10 @@ class PhysicalCoupler(nn.Module):
         surface_channels : positions of sst, u_surf, v_surf, sss among the state variables
         state_mean,
         state_std        : (T, P, H, W) climatological mean and std of the state (to undo the z-scores)
-        forcing_mean     : (T, 4, H, W) climatological mean of the fluxes, physical units
+        forcing_mean     : (T, 4, H, W) climatological mean of ACCESS-OM2's fluxes, physical units
         forcing_scale    : (4,) the one scale of each flux (forcing z = (flux - mean) / scale)
         mask, area       : (H, W) ocean mask, cell area (m^2)
+        restoring_target : (T, H, W) MOM's SSS restoring target (WOA13) of every month, psu
         """
         super().__init__()
         self.surface_channels = list(surface_channels)
@@ -434,6 +456,7 @@ class PhysicalCoupler(nn.Module):
             "surface_mean": at_ocean(state_mean[:, self.surface_channels]),   # (T, 4, cells)
             "surface_std": at_ocean(state_std[:, self.surface_channels]),
             "forcing_mean": at_ocean(forcing_mean),                        # (T, 4, cells)
+            "restoring_target": at_ocean(restoring_target),                # (T, cells)
             "forcing_scale": torch.as_tensor(forcing_scale, dtype=torch.float32),
             "cell_area": at_ocean(area).double(),                          # (cells,)
             "mask": torch.as_tensor(mask).float(),
@@ -445,25 +468,34 @@ class PhysicalCoupler(nn.Module):
         # read_coupler_inputs put it when the coupler is moved, and is never written into checkpoints.
         self.atmosphere = inputs["atmosphere"]
 
-        # The rest of every month's flux: ACCESS-OM2's flux minus B on ACCESS-OM2's own surface of that same month
-        # (not lagged: see "No truth in the flux" above).
+        # The rest of every month's flux: ACCESS-OM2's flux minus B, its open-ocean fluxes, on ACCESS-OM2's own surface
+        # of that same month (not lagged: see "No truth in the flux" above). ACCESS-OM2's freshwater flux holds no
+        # restoring, so none is taken out.
+        # The forcing's climatology also gets the restoring on the climatological SSS of each month (no truth in it),
+        # so the freshwater forcing the network reads stays centred on 0 now that it holds the whole restoring.
         rest = []
         with torch.no_grad():
             for k, t in enumerate(inputs["time_index"].tolist()):
+                month, slot_k = torch.tensor([t], device=device), torch.tensor([k], device=device)
                 z_true = at_ocean(true_state_z[t, self.surface_channels])[None].to(device)
-                b_true = self._surface_fluxes(z_true, torch.tensor([t], device=device), torch.tensor([k], device=device))
-                rest.append(at_ocean(true_fluxes[t])[None].to(device) - b_true)
+                rest.append(at_ocean(true_fluxes[t])[None].to(device) - self._open_ocean(z_true, month, slot_k))
+                self.forcing_mean[t, 1] += self._restoring(torch.zeros_like(z_true), month, slot_k)[0]
         self.register_buffer("rest", torch.cat(rest), persistent=False)    # (M, 4, cells)
 
-    def _surface_fluxes(self, z_surface, months, slots):
-        """B: the fluxes (B, 4, cells) of `months` that depend on the surface, from the surface z-scores (B, 4, cells)
-        of the month before, laid on the climatology of `months`: the open-ocean fluxes (SST, currents) and, in the
-        freshwater flux, the salinity restoring (SSS)."""
-        surface = z_surface * self.surface_std[months] + self.surface_mean[months]     # K, m/s, m/s, psu
-        open_ocean = monthly_open_ocean_fluxes(self.atmosphere, slots, self.n_records[slots], self.open_water[slots],
-                                               surface[:, :3])
-        restoring = salinity_restoring(surface[:, 3], self.top_cell_mass[slots], self.cell_area)
-        return torch.cat([open_ocean[:, :1], open_ocean[:, 1:2] + restoring[:, None], open_ocean[:, 2:]], dim=1)
+    def _surface(self, z_surface, months):
+        """The surface (B, 4, cells) in K, m/s, m/s, psu: the surface z-scores of the month before laid on the
+        climatology of `months`."""
+        return z_surface * self.surface_std[months] + self.surface_mean[months]
+
+    def _open_ocean(self, z_surface, months, slots):
+        """B: the open-ocean fluxes (B, 4, cells) of `months` (SST, currents), in the emulator's forcing order."""
+        return monthly_open_ocean_fluxes(self.atmosphere, slots, self.n_records[slots], self.open_water[slots],
+                                         self._surface(z_surface, months)[:, :3])
+
+    def _restoring(self, z_surface, months, slots):
+        """R: MOM's salinity restoring (B, cells) of `months` towards its target, as a freshwater flux (SSS)."""
+        return salinity_restoring(self._surface(z_surface, months)[:, 3], self.restoring_target[months],
+                                  self.top_cell_mass[slots], self.cell_area)
 
     def fluxes(self, latest_state, months):
         """(B, 4, cells) physical fluxes of `months` from the emulator's latest state (the month before)."""
@@ -473,7 +505,9 @@ class PhysicalCoupler(nn.Module):
         # index_select, not [..., self.ocean_index]: the backward of plain indexing sorts the indices on the GPU
         # every step (slow); index_select's backward adds straight into place.
         z_surface = latest_state[:, self.surface_channels].flatten(2).index_select(-1, self.ocean_index).float()
-        return self.rest[slots] + self._surface_fluxes(z_surface, months, slots)
+        fluxes = self.rest[slots] + self._open_ocean(z_surface, months, slots)
+        restoring = self._restoring(z_surface, months, slots)
+        return torch.cat([fluxes[:, :1], fluxes[:, 1:2] + restoring[:, None], fluxes[:, 2:]], dim=1)
 
     def forcing_z(self, fluxes, months):
         """(B, 4, H, W) the emulator's forcing input: (flux - climatology) / scale, 0 on land."""
@@ -492,7 +526,8 @@ class PhysicalCoupler(nn.Module):
 
 
 @torch.no_grad()
-def coupled_rollout(model, coupler, prior, target_indices, initial_index, constraint, initial_flux_totals, members=1):
+def coupled_rollout(model, coupler, prior, target_indices, initial_index, constraint, dissipation, initial_flux_totals,
+                    members=1):
     """
     Free-running rollout like autoregressive_rollout, but every month's forcing comes from the coupler,
     computed from the emulator's own previous month.
@@ -501,6 +536,7 @@ def coupled_rollout(model, coupler, prior, target_indices, initial_index, constr
     target_indices      (N,)  time index of each predicted month (sets the atmosphere and sea ice used)
     initial_index       int   time index of the last prior state
     constraint          the GlobalBudgetConstraint, closed with the coupled fluxes
+    dissipation         the GridScaleDissipation, applied to every predicted month before the constraint
     initial_flux_totals (C,)  ACCESS-OM2's ocean-total fluxes of the starting month (the budget of the
                               first step averages them with the first coupled month's)
     returns  predictions (members, N, P, H, W) z-scores, and the ocean-total coupled fluxes
@@ -509,7 +545,7 @@ def coupled_rollout(model, coupler, prior, target_indices, initial_index, constr
     device = next(model.parameters()).device
     was_training = model.training
     model.eval()
-    coupler, constraint = coupler.to(device), constraint.to(device)
+    coupler, constraint, dissipation = coupler.to(device), constraint.to(device), dissipation.to(device)
     n_prognostic = prior.shape[1]
     state = prior.flatten(0, 1)[None].to(device).repeat(members, 1, 1, 1)
     previous = torch.full((members,), int(initial_index), device=device)
@@ -519,7 +555,7 @@ def coupled_rollout(model, coupler, prior, target_indices, initial_index, constr
         target = torch.full_like(previous, int(target))
         latest = state[:, -n_prognostic:]
         forcing, totals_target = coupler(latest, target)                     # fluxes from the emulator's own surface
-        pred = model(state, forcing, coupler.mask)
+        pred = dissipation(model(state, forcing, coupler.mask))             # damp grid-scale noise
         pred = constraint(pred, latest, previous, target, totals_previous, totals_target)
         predictions.append(pred.float().cpu())
         totals.append(totals_target.cpu())

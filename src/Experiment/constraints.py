@@ -112,3 +112,47 @@ def build_constraint(cfg, data):
         std[name] = f["prognostic_std"][:, c].contiguous()
     return GlobalBudgetConstraint(spec, std, f["prognostic_mean_global"], f["forcing_global"],
                                   f["month_seconds"], f["area"], f["mask"])
+
+
+class GridScaleDissipation(nn.Module):
+    """
+    forward(pred) -> pred + strength * L(pred): one explicit Laplacian diffusion step on the predicted state
+    (z-scores), applied every month of a free-running rollout before the budget constraint.
+
+    pred : (B, P, H, W) z-scores; mask : (H, W) ocean mask, 1 = ocean
+
+    L is the 5-point Laplacian over ocean neighbours only: no flux through coastlines, longitude periodic,
+    closed at the south and north edges (the tripole fold is treated as a wall). Land comes out 0.
+
+    Why: the network passes grid-scale noise on almost unchanged (one-step gain 0.97-1.00 for white noise,
+    0.47-0.9 for smooth noise), and in the coupled control that noise grows until the run leaves ACCESS-OM2's
+    range within ~5 years. A Laplacian step of strength 0.02 kept the deterministic network's 50-year RYF
+    control in range. The stochastic (CRPS) network's worst cells still ran away at 0.02 (largest |z| in year 50:
+    87 for seed 43); at 0.04 they stay bounded (21-26 for seeds 42, 43, though above 20 from years 4-7), at a cost
+    of ~5% of its interannual variability; 0.06 and 0.08 changed little more. At 0.04 the step
+    changes ACCESS-OM2's own monthly states by 2-8% of their true monthly change at zonal wavenumbers < 90.
+    It is the emulator's counterpart of the explicit dissipation and filters of dynamical models (Laplacian
+    filter in CREDIT, Schreck et al. 2025; spectral filters in Chattopadhyay & Hassanzadeh 2023). The
+    neighbour weights are symmetric, so the plain sum over the ocean of every channel is unchanged.
+    """
+
+    def __init__(self, mask, strength):
+        super().__init__()
+        assert 0 <= strength < 0.125, "explicit diffusion is stable for strength < 1/8 (4 neighbours)"
+        self.strength = float(strength)
+        ocean = (mask > 0).float()
+        east = ocean * torch.roll(ocean, -1, -1)            # 1 where the cell and its east neighbour are ocean
+        north = ocean * torch.roll(ocean, -1, -2)
+        north[-1] = 0                                        # no neighbour above the top row
+        self.register_buffer("ocean", ocean, persistent=False)
+        self.register_buffer("east", east, persistent=False)
+        self.register_buffer("north", north, persistent=False)
+
+    def laplacian(self, z):
+        flux_east = self.east * (torch.roll(z, -1, -1) - z)       # exchange with the east neighbour
+        flux_north = self.north * (torch.roll(z, -1, -2) - z)     # exchange with the north neighbour
+        return flux_east - torch.roll(flux_east, 1, -1) + flux_north - torch.roll(flux_north, 1, -2)
+
+    def forward(self, pred):
+        z = pred.float() * self.ocean
+        return (z + self.strength * self.laplacian(z)).to(pred.dtype)

@@ -1935,6 +1935,7 @@ def _toy_coupler(T=6, H=5, W=7, seed=0):
         inputs, true_state_z, true_fluxes, surface_channels=[1, 2, 3, 0], state_mean=state_mean, state_std=state_std,
         forcing_mean=torch.randn(T, 4, H, W, generator=g), forcing_scale=[10.0, 1e-5, 0.1, 0.1],
         mask=mask, area=torch.rand(H, W, generator=g) + 1.0,
+        restoring_target=35.0 + 0.5 * torch.randn(T, H, W, generator=g),
     )
     return coupler, mask, true_state_z, true_fluxes
 
@@ -1978,8 +1979,10 @@ def test_salinity_restoring_is_moms_zero_net_restoring_as_a_freshwater_flux():
     area = torch.tensor([1.0, 2.0, 1.0], dtype=torch.float64)
     mass = torch.full((1, 3), 2382.0)
     sss = torch.tensor([[35.0, 35.0, 35.0]])
-    torch.testing.assert_close(salinity_restoring(sss, mass, area), torch.zeros(1, 3))   # uniform SSS: zero net, so 0
-    saltier = salinity_restoring(sss + torch.tensor([[1.0, 0.0, 0.0]]), mass, area)
+    target = torch.tensor([[35.0, 35.0, 35.0]])
+    torch.testing.assert_close(salinity_restoring(sss, target, mass, area), torch.zeros(1, 3))   # at the target: 0
+    torch.testing.assert_close(salinity_restoring(sss + 1.0, target + 1.0, mass, area), torch.zeros(1, 3))
+    saltier = salinity_restoring(sss + torch.tensor([[1.0, 0.0, 0.0]]), target, mass, area)
     # 1 psu saltier than the rest: fresh water in, at MOM's rate rho_dzt / (21.28 days x 35 psu) per psu, the rest
     # of the ocean pays for it (zero net over the area).
     rate = 2382.0 / (21.28 * 86400.0 * 35.0)
@@ -2001,16 +2004,49 @@ def test_coupler_freshens_where_the_emulator_is_saltier_than_access_om2():
 
 
 def test_coupler_takes_access_om2_surface_of_the_same_month_out_of_its_flux():
-    """flux = ACCESS-OM2's - B(ACCESS-OM2's surface of that month) + B(the emulator's): ACCESS-OM2's flux exactly on
-    ACCESS-OM2's surface of the month itself. Not lagged: a rest lagged by a month would hold ACCESS-OM2's own surface
-    change over the predicted month, which the emulator could read off its forcing."""
+    """flux = ACCESS-OM2's - B(ACCESS-OM2's surface of that month) + B(the emulator's) + R(the emulator's SSS): on
+    ACCESS-OM2's surface of the month itself, ACCESS-OM2's flux plus MOM's restoring. Not lagged: a rest lagged by a
+    month would hold ACCESS-OM2's own surface change over the predicted month, which the emulator could read off its
+    forcing."""
+    from Experiment import salinity_restoring
+
     coupler, mask, true_state_z, true_fluxes = _toy_coupler()
     months = torch.tensor([2, 5])
     fluxes = coupler.fluxes(true_state_z[months], months)
-    torch.testing.assert_close(fluxes, true_fluxes[months][:, :, mask > 0], rtol=1e-5, atol=1e-9)
+    expected = true_fluxes[months][:, :, mask > 0].clone()
+    sss = (true_state_z[months, 0] * 0.3 + 35.0)[:, mask > 0]          # the toy climatology: 35 psu, std 0.3
+    expected[:, 1] += salinity_restoring(sss, coupler.restoring_target[months], coupler.top_cell_mass[coupler.slot[months]],
+                                         coupler.cell_area)
+    torch.testing.assert_close(fluxes, expected, rtol=1e-5, atol=1e-9)
     # On the surface of the month before, the flux differs by B's change over the month (the explicit step).
     lagged = coupler.fluxes(true_state_z[months - 1], months)
     assert not torch.allclose(lagged, fluxes)
+
+
+def test_coupler_flux_holds_no_access_om2_salinity():
+    """ACCESS-OM2's freshwater flux holds no restoring, so none of ACCESS-OM2's SSS may enter the coupled flux:
+    subtracting R(ACCESS-OM2's SSS of the predicted month) handed the emulator a nudge towards the true answer."""
+    from Experiment import PhysicalCoupler
+
+    coupler, mask, true_state_z, true_fluxes = _toy_coupler()
+    T = true_state_z.shape[0]
+    climatology = lambda *values: torch.stack([torch.full(mask.shape, v) for v in values])[None].repeat(T, 1, 1, 1)
+
+    def build(truth):
+        inputs = {"time_index": torch.tensor([1, 2, 3, 4, 5]), "atmosphere": coupler.atmosphere,
+                  "n_records": coupler.n_records, "open_water": coupler.open_water,
+                  "top_cell_mass": coupler.top_cell_mass}
+        return PhysicalCoupler(inputs, truth, true_fluxes, surface_channels=[1, 2, 3, 0],
+                               state_mean=climatology(35.0, 288.15, 0.0, 0.0), state_std=climatology(0.3, 2.0, 0.1, 0.1),
+                               forcing_mean=torch.zeros(T, 4, *mask.shape), forcing_scale=[10.0, 1e-5, 0.1, 0.1],
+                               mask=mask, area=torch.ones(*mask.shape),
+                               restoring_target=torch.full((T, *mask.shape), 35.0))
+
+    saltier = true_state_z.clone()
+    saltier[:, 0] += 2.0                                             # ACCESS-OM2 2 std saltier, every month
+    state, months = torch.randn(1, 4, *mask.shape), torch.tensor([3])
+    # The freshwater flux the emulator feels from its own state does not depend on ACCESS-OM2's SSS at all.
+    torch.testing.assert_close(build(saltier).fluxes(state, months)[:, 1], build(true_state_z).fluxes(state, months)[:, 1])
 
 
 def test_coupler_ignores_records_past_the_end_of_the_month():
@@ -2052,7 +2088,7 @@ def test_coupler_shapes_round_trip_and_gradients():
 
 
 def test_coupled_rollout_closes_the_budget_with_the_coupled_fluxes():
-    from Experiment import GlobalBudgetConstraint, coupled_rollout
+    from Experiment import GlobalBudgetConstraint, GridScaleDissipation, coupled_rollout
 
     coupler, mask, _, _ = _toy_coupler()
     T, H, W = 6, *mask.shape
@@ -2075,7 +2111,8 @@ def test_coupled_rollout_closes_the_budget_with_the_coupled_fluxes():
 
     prior = torch.randn(2, 4, H, W)
     predictions, totals = coupled_rollout(Persist(), coupler, prior, target_indices=[2, 3, 4], initial_index=1,
-                                          constraint=constraint, initial_flux_totals=torch.zeros(4), members=2)
+                                          constraint=constraint, dissipation=GridScaleDissipation(mask, 0.02),
+                                          initial_flux_totals=torch.zeros(4), members=2)
     assert predictions.shape == (2, 3, 4, H, W) and totals.shape == (2, 3, 4)
     # Every month the heat content changes by exactly the average of the two months' coupled heat flux.
     area = constraint.ocean_area
@@ -2085,3 +2122,33 @@ def test_coupled_rollout_closes_the_budget_with_the_coupled_fluxes():
     for k in range(3):
         expected = 0.5 * (flux[k] + flux[k + 1]) * 1e6
         assert float(content[k + 1] - content[k]) == pytest.approx(expected, rel=1e-4, abs=1e-6 * max(abs(expected), 1.0))
+
+
+def test_grid_scale_dissipation():
+    from Experiment import GridScaleDissipation
+
+    H, W = 12, 16
+    mask = torch.ones(H, W)
+    mask[4:7, 5:9] = 0                                    # an island
+    mask[0, :] = 0                                        # Antarctica
+    d = GridScaleDissipation(mask, 0.02)
+    ocean = mask > 0
+    # A uniform field is unchanged, and land comes out 0.
+    out = d(torch.full((2, 3, H, W), 1.5))
+    torch.testing.assert_close(out[..., ocean], torch.full_like(out[..., ocean], 1.5))
+    assert (out[..., ~ocean] == 0).all()
+    # No flux through coastlines or the edges: the ocean sum of every channel is unchanged.
+    z = torch.randn(2, 3, H, W) * mask
+    torch.testing.assert_close(d(z).sum(dim=(-2, -1)), z.sum(dim=(-2, -1)), rtol=1e-5, atol=1e-4)
+    # Longitude is periodic: a field shifted by a few columns on an all-ocean grid gives the shifted result.
+    full = GridScaleDissipation(torch.ones(H, W), 0.02)
+    torch.testing.assert_close(full(torch.roll(z, 3, -1)), torch.roll(full(z), 3, -1))
+    # Scale-selective: away from the edges a checkerboard is damped by 1 - 8 * 0.02, a smooth wave hardly at all.
+    j, i = torch.meshgrid(torch.arange(H), torch.arange(W), indexing="ij")
+    checker = ((-1.0) ** (j + i))[None, None]
+    torch.testing.assert_close(full(checker)[..., 2:-2, :], (1 - 8 * 0.02) * checker[..., 2:-2, :])
+    wave = torch.cos(2 * torch.pi * i / W)[None, None].float()
+    assert (full(wave) - wave).abs().max() < 0.02 * 0.2
+    # Unstable strengths are refused.
+    with pytest.raises(AssertionError):
+        GridScaleDissipation(mask, 0.2)
