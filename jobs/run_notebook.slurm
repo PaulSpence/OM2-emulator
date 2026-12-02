@@ -18,7 +18,7 @@
 # share the page cache of the memory-mapped 102 GB weather cache.
 #
 # The weather cache lives on /scratch (purged after 21 days untouched); the copy that lasts is in Acacia (rclone
-# remote "acacia", bucket om2-emulator). This job restores it from Acacia if the purge took it, touches it so it is
+# remote "acacia0364", bucket taimoor). This job restores it from Acacia if the purge took it, touches it so it is
 # kept, and copies it to the node's own NVMe disk (/tmp): the data folder's emulator_cache/ links to that node-local
 # copy. Memory-mapped from /scratch, every copy of the notebook faulted it in at ~100 MB/s (17 minutes per job).
 #SBATCH --job-name=om2-notebook
@@ -42,7 +42,7 @@ module load rclone/1.68.1
 if [ "$(stat -c %s "$WEATHER" 2>/dev/null || echo 0)" != "$WEATHER_BYTES" ]; then
     echo "Weather cache missing or incomplete on scratch: restoring from Acacia"
     mkdir -p "$(dirname "$WEATHER")"
-    rclone copy acacia:om2-emulator/emulator_cache/coupler_weather_all_v1.pt "$(dirname "$WEATHER")"/
+    rclone copy acacia0364:taimoor/emulator_cache/coupler_weather_all_v1.pt "$(dirname "$WEATHER")"/
 fi
 touch "$WEATHER"
 

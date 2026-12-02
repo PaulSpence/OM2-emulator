@@ -2218,3 +2218,138 @@ def test_gather_members_matches_one_gpu():
     x = torch.randn(4, 3)
     assert gather_members(x, 4, None) is x
 
+
+
+# =============================================================================
+# The daily data and the flux-form daily step (Experiment.daily)
+# =============================================================================
+
+def test_daily_u_to_t_matches_om2_grid():
+    from Experiment.daily import u_to_t
+    from om2_grid import regrid_u_to_t
+    rng = np.random.default_rng(0)
+    u = rng.normal(size=(2, 5, 7)).astype(np.float32)
+    u[:, 1:3, 2:4] = np.nan                                     # land corners
+    da = xr.DataArray(u, dims=("time", "yu_ocean", "xu_ocean"), coords={"yu_ocean": np.arange(5.0), "xu_ocean": np.arange(7.0)})
+    target = xr.Dataset(coords={"yt_ocean": np.arange(5.0) - 0.5, "xt_ocean": np.arange(7.0) - 0.5})
+    np.testing.assert_allclose(u_to_t(u), regrid_u_to_t(da, target).values, rtol=1e-6, equal_nan=True)
+
+
+def test_daily_day_of_year_shares_entries_across_leap_years():
+    from Experiment.daily import day_of_year
+    entries = day_of_year(pd.to_datetime(["2001-01-01", "2001-02-28", "2001-03-01", "2004-02-29", "2004-03-01",
+                                          "2001-12-31", "2004-12-31"]))
+    assert entries.tolist() == [0, 58, 60, 59, 60, 365, 365]
+
+
+def test_daily_seasonal_climatology_recovers_a_seasonal_cycle():
+    from Experiment.daily import day_of_year, seasonal_climatology
+    dates = pd.date_range("1970-01-01", "1999-12-31", freq="D")
+    entries = day_of_year(dates)
+    phase = (entries + 0.5) / 366
+    rng = np.random.default_rng(1)
+    amplitude = 1.0 + 0.5 * np.cos(2 * np.pi * phase)          # the noise's std follows the seasons too
+    x = (10 + 3 * np.sin(2 * np.pi * phase) + amplitude * rng.normal(size=len(dates)))[:, None]
+    mean, std = seasonal_climatology(x, entries)
+    table = (np.arange(366) + 0.5) / 366
+    np.testing.assert_allclose(mean[:, 0], 10 + 3 * np.sin(2 * np.pi * table), atol=0.05)
+    np.testing.assert_allclose(std[:, 0], 1.0 + 0.5 * np.cos(2 * np.pi * table), atol=0.05)
+
+
+def test_daily_monthly_to_daily_is_linear_between_mid_months():
+    from Experiment.daily import monthly_to_daily
+    starts = pd.date_range("2001-01-01", periods=3, freq="MS")
+    monthly = np.array([[0.0], [31.0], [62.0]], dtype=np.float32)
+    dates = pd.date_range("2001-01-01", "2001-03-31", freq="D")
+    daily = monthly_to_daily(monthly, starts, dates)[:, 0]
+    assert daily[0] == 0.0 and daily[-1] == 62.0                 # flat outside the first and last middles
+    assert np.all(np.diff(daily) >= 0)
+    middle_jan = dates.get_loc(pd.Timestamp("2001-01-16"))       # noon of 16 Jan = the middle of January
+    assert abs(daily[middle_jan] - 0.0) < 1e-5
+
+
+def test_daily_ice_ocean_stress_drags_the_ocean_towards_the_ice():
+    from Experiment.daily import ice_ocean_stress
+    aice = torch.tensor([1.0, 0.0, 0.5])
+    tau_x, tau_y = ice_ocean_stress(aice, torch.zeros(3), torch.zeros(3), torch.tensor([0.1, 0.1, 0.1]), torch.zeros(3))
+    assert tau_x[0] < 0 and tau_x[1] == 0 and tau_y.abs().max() < 1e-12      # ocean faster than the ice: slowed
+    np.testing.assert_allclose(tau_x[0].item(), -1026 * 0.00536 * 0.1 * 0.1, rtol=1e-5)
+    np.testing.assert_allclose(tau_x[2].item(), 0.5 * tau_x[0].item(), rtol=1e-6)
+
+
+def _tiny_daily_fields(n_days=10, H=4, W=5):
+    mask = torch.ones(H, W)
+    mask[0, 0] = 0
+    ocean = torch.nonzero(mask.flatten() > 0).squeeze(1)
+    cells = len(ocean)
+    rng = torch.Generator().manual_seed(0)
+    return {
+        "ocean_index": ocean,
+        "area": (torch.rand(H, W, generator=rng, dtype=torch.float64) + 0.5) * mask,
+        "mask": mask,
+        "day_of_year": torch.arange(n_days) % 366,
+        "state_mean": torch.randn(366, 6, cells, generator=rng) * 10,
+        "state_std": torch.rand(366, 6, cells, generator=rng) + 0.5,
+    }
+
+
+def test_daily_flux_form_step_closes_the_global_budget_exactly():
+    import torch.nn as nn
+    from Experiment.daily import DAY_SECONDS, FluxFormStep
+
+    class RandomChange(nn.Module):
+        n_prognostic = 6
+        def forward(self, prior, forcing, mask):
+            return prior[:, -6:] + torch.randn_like(prior[:, -6:])
+
+    fields = _tiny_daily_fields()
+    step = FluxFormStep(RandomChange(), fields, torch.randn(366, 2, len(fields["ocean_index"])) * 50).double()
+    B, cells = 3, len(fields["ocean_index"])
+    prior = torch.randn(B, 12, 4, 5, dtype=torch.float64)
+    days = torch.tensor([3, 5, 7])
+    flux_previous, flux_next = torch.randn(B, 2, cells) * 100, torch.randn(B, 2, cells) * 100
+    out = step(prior, torch.zeros(B, 4, 4, 5, dtype=torch.float64), fields["mask"], days, flux_previous, flux_next)
+    area = fields["area"].flatten()[fields["ocean_index"]]
+    before = (step.column_physical(step.at_ocean(prior[:, -6:][:, :2]), days - 1) * area).sum(-1)
+    after = (step.column_physical(step.at_ocean(out[:, :2]), days) * area).sum(-1)
+    flux = (DAY_SECONDS * 0.5 * (flux_previous + flux_next).double() * area).sum(-1)
+    np.testing.assert_allclose((after - before).numpy(), flux.numpy(), rtol=1e-5)
+    # The surface channels are the network's own.
+    assert out[:, 2:].abs().sum() > 0
+
+
+def test_daily_training_rollout_scores_only_whole_months():
+    import torch.nn as nn
+    from Experiment.daily import FluxFormStep, daily_training_rollout
+
+    class RandomChange(nn.Module):
+        n_prognostic = 6
+        def forward(self, prior, forcing, mask):
+            return prior[:, -6:] + 0.1 * torch.randn_like(prior[:, -6:])
+
+    class FakeCoupler:
+        # Months of 31, 28 and 11 days; zero fluxes.
+        day_month = torch.cat([torch.full((31,), 0), torch.full((28,), 1), torch.full((11,), 2)])
+        mask = torch.ones(4, 5)
+        def __call__(self, state, days):
+            cells = 19
+            return torch.zeros(len(days), 4, 4, 5, dtype=state.dtype), torch.zeros(len(days), 4, cells, dtype=state.dtype)
+
+    fields = _tiny_daily_fields(n_days=70)
+    step = FluxFormStep(RandomChange(), fields, torch.randn(366, 2, len(fields["ocean_index"])) * 50).double()
+    coupler = FakeCoupler()
+    coupler.mask = fields["mask"].double()
+    prior = torch.randn(2, 12, 4, 5, dtype=torch.float64)
+    # Row 0 scores days 31..58: all of month 1. Row 1 scores days 33..60: part of month 1, 2 days of month 2.
+    preds, monthly, months, whole = daily_training_rollout(step, coupler, prior, torch.tensor([31, 33]), 0, 28)
+    assert preds.shape == (2, 28, 6, 4, 5)
+    assert months.tolist() == [[1, 2], [1, 2]]
+    assert whole.tolist() == [[True, False], [False, False]]
+    days = torch.arange(31, 59)
+    columns = torch.stack([step.column_physical(step.at_ocean(preds[0, k, :2][None]), days[k:k + 1])[0] for k in range(28)])
+    torch.testing.assert_close(monthly[0, 0], columns.mean(0))
+    # Gradients reach the scored predictions through the recomputed steps.
+    prior.requires_grad_(True)
+    preds, monthly, _, _ = daily_training_rollout(step, coupler, prior, torch.tensor([31, 33]), 2, 3)
+    monthly.sum().backward()
+    assert torch.isfinite(prior.grad).all() and prior.grad.abs().sum() > 0
