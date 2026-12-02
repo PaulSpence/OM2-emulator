@@ -15,12 +15,15 @@
 # working copy cannot change a queued run.
 #
 # gpu-highmem (490 GB a node, against 245 GB on gpu): each copy holds the fields cache in host memory, and all
-# share the page cache of the memory-mapped 102 GB weather cache.
+# share the page cache of the memory-mapped caches.
 #
-# The weather cache lives on /scratch (purged after 21 days untouched); the copy that lasts is in Acacia (rclone
-# remote "acacia0364", bucket taimoor). This job restores it from Acacia if the purge took it, touches it so it is
-# kept, and copies it to the node's own NVMe disk (/tmp): the data folder's emulator_cache/ links to that node-local
-# copy. Memory-mapped from /scratch, every copy of the notebook faulted it in at ~100 MB/s (17 minutes per job).
+# The large caches live on /scratch (purged after 21 days untouched); the copies that last are in Acacia (rclone
+# remote "acacia0364", bucket taimoor, emulator_cache/). This job restores any the purge took, touches them so they
+# are kept, and copies them to the node's own NVMe disk (/tmp): the data folder's emulator_cache/ links to those
+# node-local copies. Memory-mapped from /scratch, every copy of the notebook faulted them in at ~100 MB/s (the
+# weather cache alone took 17 minutes per job). The caches (bytes):
+#   coupler_weather_all_v1.pt  the 3-hourly JRA55-do weather (both UNet notebooks, the daily notebook)
+#   daily_fields_v4.pt, daily_coupler_v3.pt  the daily notebook's data and coupler inputs
 #SBATCH --job-name=om2-notebook
 #SBATCH --account=pawsey0364-gpu
 #SBATCH --partition=gpu-highmem
@@ -35,31 +38,37 @@ set -euo pipefail
 
 REPO=/software/projects/pawsey0364/txs156/OM2-emulator
 VENV=/software/projects/pawsey0364/txs156/venvs/om2-emulator
-WEATHER=/scratch/pawsey0364/txs156/OM2-emulator/cache/coupler_weather_all_v1.pt
-WEATHER_BYTES=102126679702
+CACHE=/scratch/pawsey0364/txs156/OM2-emulator/cache
+CACHES="coupler_weather_all_v1.pt:102126679702 daily_fields_v4.pt:56734205387 daily_coupler_v3.pt:20398751232"
 
 module load rclone/1.68.1
-if [ "$(stat -c %s "$WEATHER" 2>/dev/null || echo 0)" != "$WEATHER_BYTES" ]; then
-    echo "Weather cache missing or incomplete on scratch: restoring from Acacia"
-    mkdir -p "$(dirname "$WEATHER")"
-    rclone copy acacia0364:taimoor/emulator_cache/coupler_weather_all_v1.pt "$(dirname "$WEATHER")"/
-fi
-touch "$WEATHER"
-
-# To every node's NVMe, in 16 parallel 64 MiB-block streams per node (one stream reads /scratch at ~260 MB/s).
-LOCAL_WEATHER=/tmp/om2-emulator/coupler_weather_all_v1.pt
 START=$(date +%s)
-BLOCKS=$(( (WEATHER_BYTES + 67108863) / 67108864 ))
-PER=$(( (BLOCKS + 15) / 16 ))
-srun -N "$SLURM_NNODES" --ntasks-per-node=1 -c 16 bash -c "
-    mkdir -p $(dirname "$LOCAL_WEATHER")
-    for i in \$(seq 0 15); do
-        dd if=$WEATHER of=$LOCAL_WEATHER bs=64M skip=\$((i * $PER)) seek=\$((i * $PER)) count=$PER conv=notrunc,sparse status=none &
-    done
-    wait
-    [ \$(stat -c %s $LOCAL_WEATHER) = $WEATHER_BYTES ] || { echo \"Staging the weather cache failed on \$(hostname)\"; exit 1; }
-"
-echo "Weather cache on the NVMe of all $SLURM_NNODES nodes in $(( $(date +%s) - START )) s"
+for entry in $CACHES; do
+    FILE=${entry%%:*}
+    BYTES=${entry##*:}
+    if [ "$(stat -c %s "$CACHE/$FILE" 2>/dev/null || echo 0)" != "$BYTES" ]; then
+        echo "$FILE missing or incomplete on scratch: restoring from Acacia"
+        mkdir -p "$CACHE"
+        rclone copy "acacia0364:taimoor/emulator_cache/$FILE" "$CACHE"/
+    fi
+    touch "$CACHE/$FILE"
+
+    # To every node's NVMe, in 16 parallel 64 MiB-block streams per node (one stream reads /scratch at ~260 MB/s).
+    BLOCKS=$(( (BYTES + 67108863) / 67108864 ))
+    PER=$(( (BLOCKS + 15) / 16 ))
+    srun -N "$SLURM_NNODES" --ntasks-per-node=1 -c 16 bash -c "
+        mkdir -p /tmp/om2-emulator
+        LOCAL=/tmp/om2-emulator/$FILE
+        if [ \"\$(stat -c %s \$LOCAL 2>/dev/null || echo 0)\" != $BYTES ]; then
+            for i in \$(seq 0 15); do
+                dd if=$CACHE/$FILE of=\$LOCAL bs=64M skip=\$((i * $PER)) seek=\$((i * $PER)) count=$PER conv=notrunc,sparse status=none &
+            done
+            wait
+        fi
+        [ \$(stat -c %s \$LOCAL) = $BYTES ] || { echo \"Staging $FILE failed on \$(hostname)\"; exit 1; }
+    "
+done
+echo "Caches on the NVMe of all $SLURM_NNODES nodes in $(( $(date +%s) - START )) s"
 
 cd "$REPO"
 mkdir -p runs

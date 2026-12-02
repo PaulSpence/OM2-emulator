@@ -365,18 +365,16 @@ def daily_open_ocean_fluxes(weather, months, first_records, open_water, surface)
     months        : (B,) each sample's month (position in weather); first_records : (B,) 8 x its day of the month
     open_water    : (B, cells);  surface : (B, 3, cells) SST (K), u, v (m/s)
     returns         (B, 4, cells) heat, freshwater, tau_x, tau_y into the ocean
-    With gradients, the bulk formulae are computed again in the backward pass instead of kept (as in
-    coupler.monthly_open_ocean_fluxes): a year-long rollout would otherwise keep ~0.2 GB per sample-day.
+    Unlike coupler.monthly_open_ocean_fluxes, no recompute of its own: training recomputes each whole day in the
+    backward pass (daily_training_rollout), so only one day's bulk formulae are kept at a time. (A recompute nested
+    in that one failed PyTorch's check that both passes save the same tensors once torch.compile recompiled.)
     """
     records = _day_records(weather, months, first_records).to(surface.device, non_blocking=True)
     valid = torch.ones(records.shape[0], RECORDS_PER_DAY, device=surface.device)
     records_sum = _records_sum_compiled if surface.is_cuda else _records_sum
     sst, u_ocean, v_ocean = (surface[:, k, None] for k in range(3))
     with torch.autocast(device_type=surface.device.type, enabled=False):
-        if torch.is_grad_enabled() and surface.requires_grad:
-            total = recompute_in_backward(records_sum, records, valid, sst, u_ocean, v_ocean, use_reentrant=False)
-        else:
-            total = records_sum(records, valid, sst, u_ocean, v_ocean)
+        total = records_sum(records, valid, sst, u_ocean, v_ocean)
     return total / RECORDS_PER_DAY * open_water[:, None]
 
 
