@@ -28,7 +28,7 @@ the other copies exit and copy 0 runs the tests. Outside Slurm (Gadi, or an inte
 absent, so the notebook runs as a single copy on the first GPU, with the whole batch on it.
 
 Batches are counted over all GPUs, so the results do not depend on the number of GPUs, only the memory per GPU
-does (see [V100](#gadi-v100-gpuvolta) below).
+does (see the V100 section below).
 
 ## Setonix: AMD MI250X
 

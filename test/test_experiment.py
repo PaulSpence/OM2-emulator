@@ -2252,8 +2252,9 @@ def test_daily_seasonal_climatology_recovers_a_seasonal_cycle():
     x = (10 + 3 * np.sin(2 * np.pi * phase) + amplitude * rng.normal(size=len(dates)))[:, None]
     mean, std = seasonal_climatology(x, entries)
     table = (np.arange(366) + 0.5) / 366
-    np.testing.assert_allclose(mean[:, 0], 10 + 3 * np.sin(2 * np.pi * table), atol=0.05)
-    np.testing.assert_allclose(std[:, 0], 1.0 + 0.5 * np.cos(2 * np.pi * table), atol=0.05)
+    # 30 years of noise of std ~1: the 7 fitted coefficients are each uncertain by ~0.015, so allow 0.1.
+    np.testing.assert_allclose(mean[:, 0], 10 + 3 * np.sin(2 * np.pi * table), atol=0.1)
+    np.testing.assert_allclose(std[:, 0], 1.0 + 0.5 * np.cos(2 * np.pi * table), atol=0.1)
 
 
 def test_daily_monthly_to_daily_is_linear_between_mid_months():
@@ -2348,8 +2349,8 @@ def test_daily_training_rollout_scores_only_whole_months():
     days = torch.arange(31, 59)
     columns = torch.stack([step.column_physical(step.at_ocean(preds[0, k, :2][None]), days[k:k + 1])[0] for k in range(28)])
     torch.testing.assert_close(monthly[0, 0], columns.mean(0))
-    # Gradients reach the scored predictions through the recomputed steps.
+    # Gradients reach the prior through the recomputed scored steps (no free steps: those run without gradients).
     prior.requires_grad_(True)
-    preds, monthly, _, _ = daily_training_rollout(step, coupler, prior, torch.tensor([31, 33]), 2, 3)
+    preds, monthly, _, _ = daily_training_rollout(step, coupler, prior, torch.tensor([31, 33]), 0, 3)
     monthly.sum().backward()
     assert torch.isfinite(prior.grad).all() and prior.grad.abs().sum() > 0

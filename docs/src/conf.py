@@ -17,6 +17,7 @@ extensions = [
     "sphinx_copybutton",
 ]
 myst_enable_extensions = ["dollarmath", "amsmath", "colon_fence", "deflist"]
+myst_heading_anchors = 3          # links to sections (page.md#a-heading) resolve
 source_suffix = {".md": "markdown", ".rst": "restructuredtext"}
 
 # The API pages import the package without its heavy dependencies (no GPU or data needed to build the docs).

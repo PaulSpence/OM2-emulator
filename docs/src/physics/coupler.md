@@ -69,7 +69,6 @@ R² 0.995 (x) and 0.986 (y).
 The coupler is differentiable. In training, gradients flow from the fluxes back to the SST, current and SSS that made
 them, so the network learns how its own surface changes the fluxes it will feel.
 
-(the-lag)=
 ## The lag
 
 To predict step $t+1$ the emulator needs the fluxes of $t+1$, which depend on the surface of $t+1$, which it has not
