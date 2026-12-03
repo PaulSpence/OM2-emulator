@@ -2269,15 +2269,6 @@ def test_daily_monthly_to_daily_is_linear_between_mid_months():
     assert abs(daily[middle_jan] - 0.0) < 1e-5
 
 
-def test_daily_ice_ocean_stress_drags_the_ocean_towards_the_ice():
-    from Experiment.daily import ice_ocean_stress
-    aice = torch.tensor([1.0, 0.0, 0.5])
-    tau_x, tau_y = ice_ocean_stress(aice, torch.zeros(3), torch.zeros(3), torch.tensor([0.1, 0.1, 0.1]), torch.zeros(3))
-    assert tau_x[0] < 0 and tau_x[1] == 0 and tau_y.abs().max() < 1e-12      # ocean faster than the ice: slowed
-    np.testing.assert_allclose(tau_x[0].item(), -1026 * 0.00536 * 0.1 * 0.1, rtol=1e-5)
-    np.testing.assert_allclose(tau_x[2].item(), 0.5 * tau_x[0].item(), rtol=1e-6)
-
-
 def _tiny_daily_fields(n_days=10, H=4, W=5):
     mask = torch.ones(H, W)
     mask[0, 0] = 0
@@ -2335,14 +2326,19 @@ def test_daily_training_rollout_scores_only_whole_months():
         def __call__(self, state, days):
             cells = 19
             return torch.zeros(len(days), 4, 4, 5, dtype=state.dtype), torch.zeros(len(days), 4, cells, dtype=state.dtype)
+        def to_grid(self, x):
+            full = x.new_zeros(x.shape[0], x.shape[1], 20)
+            return full.index_copy(-1, self.ocean_index, x).view(x.shape[0], x.shape[1], 4, 5)
 
     fields = _tiny_daily_fields(n_days=70)
     step = FluxFormStep(RandomChange(), fields, torch.randn(366, 2, len(fields["ocean_index"])) * 50).double()
     coupler = FakeCoupler()
     coupler.mask = fields["mask"].double()
+    coupler.ocean_index = fields["ocean_index"]
     prior = torch.randn(2, 12, 4, 5, dtype=torch.float64)
+    history = torch.randn(2, 60, 6, 19, dtype=torch.float64)
     # Row 0 scores days 31..58: all of month 1. Row 1 scores days 33..60: part of month 1, 2 days of month 2.
-    preds, monthly, months, whole = daily_training_rollout(step, coupler, prior, torch.tensor([31, 33]), 0, 28)
+    preds, monthly, months, whole = daily_training_rollout(step, coupler, prior, history, torch.tensor([31, 33]), 0, 28)
     assert preds.shape == (2, 28, 6, 4, 5)
     assert months.tolist() == [[1, 2], [1, 2]]
     assert whole.tolist() == [[True, False], [False, False]]
@@ -2351,6 +2347,85 @@ def test_daily_training_rollout_scores_only_whole_months():
     torch.testing.assert_close(monthly[0, 0], columns.mean(0))
     # Gradients reach the prior through the recomputed scored steps (no free steps: those run without gradients).
     prior.requires_grad_(True)
-    preds, monthly, _, _ = daily_training_rollout(step, coupler, prior, torch.tensor([31, 33]), 0, 3)
+    preds, monthly, _, _ = daily_training_rollout(step, coupler, prior, history, torch.tensor([31, 33]), 0, 3)
     monthly.sum().backward()
     assert torch.isfinite(prior.grad).all() and prior.grad.abs().sum() > 0
+
+
+def test_daily_memory_is_two_30_day_means_then_the_latest_two_days():
+    from Experiment.daily import MEMORY_DAYS, advance_history, network_prior
+    fields = _tiny_daily_fields()
+    ocean = fields["ocean_index"]
+
+    def to_grid(x):
+        full = x.new_zeros(x.shape[0], x.shape[1], 20)
+        return full.index_copy(-1, ocean, x).view(x.shape[0], x.shape[1], 4, 5)
+
+    at_ocean = lambda x: x.flatten(2).index_select(-1, ocean)
+    # Day k of the history holds the value k everywhere; the latest two days hold 100 and 101.
+    history = torch.arange(MEMORY_DAYS, dtype=torch.float64)[None, :, None, None].expand(1, MEMORY_DAYS, 6, 19).clone()
+    state = torch.cat([to_grid(torch.full((1, 6, 19), 100.0, dtype=torch.float64)),
+                       to_grid(torch.full((1, 6, 19), 101.0, dtype=torch.float64))], dim=1)
+    x = at_ocean(network_prior(state, history, to_grid))[0]                       # (24, cells)
+    np.testing.assert_allclose(x[:6].numpy(), 14.5)                               # mean of days 0..29
+    np.testing.assert_allclose(x[6:12].numpy(), 44.5)                             # mean of days 30..59
+    np.testing.assert_allclose(x[12:18].numpy(), 100.0)
+    np.testing.assert_allclose(x[18:].numpy(), 101.0)
+    # One day on: the oldest day drops out, the older of the latest two joins.
+    later = advance_history(history, state, at_ocean, 6)
+    assert later.shape == history.shape
+    np.testing.assert_allclose(later[0, 0].numpy(), 1.0)
+    np.testing.assert_allclose(later[0, -1].numpy(), 100.0)
+
+
+def test_daily_ice_ocean_stress_is_cices_drag_on_access_om2s_own_velocities():
+    from Experiment.daily import ice_ocean_stress, t_to_u
+    aice = np.array([1.0, 0.0, 0.5], dtype=np.float32)
+    zero = np.zeros(3, dtype=np.float32)
+    tau_x, tau_y = ice_ocean_stress(aice, zero, zero, np.full(3, 0.1, dtype=np.float32), zero)
+    assert tau_x[0] < 0 and tau_x[1] == 0 and np.abs(tau_y).max() == 0       # ocean faster than the ice: slowed
+    np.testing.assert_allclose(tau_x[0], -1026 * 0.00536 * 0.1 * 0.1, rtol=1e-5)
+    np.testing.assert_allclose(tau_x[2], 0.5 * tau_x[0], rtol=1e-6)
+    # t_to_u: the mean of the four t-cells around each u-cell (its north-east corner), longitude periodic.
+    field = np.arange(12, dtype=np.float32).reshape(3, 4)
+    u = t_to_u(field)
+    np.testing.assert_allclose(u[0, 0], (0 + 1 + 4 + 5) / 4)
+    np.testing.assert_allclose(u[0, 3], (3 + 0 + 7 + 4) / 4)                     # wraps round in longitude
+    np.testing.assert_allclose(u[2, 1], (9 + 10) / 2)                            # top row: its two t-cells
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# The native (1.5-h) emulator
+# ---------------------------------------------------------------------------------------------------------------
+
+def test_native_jra_record_is_held_over_both_steps_it_covers():
+    # libaccessom2 updates the forcing every 3 h and holds it: step k of a day takes the day's record k // 2.
+    from Experiment.native import STEPS_PER_DAY, jra_record
+    month_starts = torch.tensor([0, 31 * STEPS_PER_DAY])                     # January, February 1970
+    month, record = jra_record(torch.tensor([0, 1, 2, 3, 31 * STEPS_PER_DAY - 1, 31 * STEPS_PER_DAY, 31 * STEPS_PER_DAY + 3]), month_starts)
+    assert month.tolist() == [0, 0, 0, 0, 0, 1, 1]
+    assert record.tolist() == [0, 0, 1, 1, 31 * 8 - 1, 0, 1]
+
+
+def test_native_normalisation_basis_fits_a_seasonal_and_diurnal_cycle_exactly():
+    from Experiment.native import N_BASIS, STEPS_PER_DAY, basis
+    steps = torch.arange(0, 365 * STEPS_PER_DAY * 2, 7)
+    b = basis(steps)
+    assert b.shape == (len(steps), N_BASIS)
+    t = (steps.double() + 0.5) / STEPS_PER_DAY
+    year, day = 2 * np.pi * t / 365.2425, 2 * np.pi * t
+    y = 3 + torch.cos(year) + (1 + 0.5 * torch.sin(year)) * torch.sin(day)   # a summer-stronger diurnal cycle
+    coefficients = torch.linalg.lstsq(b, y[:, None]).solution
+    assert float((b @ coefficients - y[:, None]).abs().max()) < 1e-8
+
+
+def test_native_restoring_target_is_the_month_at_mid_month_and_linear_between():
+    from Experiment.native import STEP_SECONDS, STEPS_PER_DAY, Grid
+    grid = Grid.__new__(Grid)
+    grid.restore_target = np.arange(12, dtype=np.float32)[:, None] * np.ones((1, 2), dtype=np.float32)
+    # 16 January 1970 12:00 is the middle of January: the step whose centre is there.
+    middle_january = int(15.5 * 86400 / STEP_SECONDS - 0.5)
+    np.testing.assert_allclose(grid.restoring_target([middle_january])[0], 0.0, atol=0.02)   # 45 min off the middle
+    # half way between the middles of January and February
+    between = int((15.5 + 14.75) * STEPS_PER_DAY)
+    np.testing.assert_allclose(grid.restoring_target([between])[0], 0.5, atol=0.01)

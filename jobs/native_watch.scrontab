@@ -1,0 +1,2 @@
+#SCRON --account=pawsey0364 --partition=copy --time=04:00:00 --job-name=om2-native-watch
+*/15 * * * * /software/projects/pawsey0364/txs156/OM2-emulator/jobs/native_watch.sh >> /scratch/pawsey0364/txs156/OM2-emulator/native/logs/watch.log 2>&1
