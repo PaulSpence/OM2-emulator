@@ -6,7 +6,7 @@ Why daily: the monthly step lags the surface the bulk formulae see by a month, w
 -7 kg/m2/yr (see coupler.py, "Cost of the monthly step"). With a one-day step the lag is a day.
 
 Source: 1deg_jra55_iaf_omip2_cycle6 (the run the monthly data comes from), 1970-2018, daily history, extracted on
-Gadi into DAILY_DIR (make_cycle6_daily.py, make_cycle6_ice_vel.py next to the data), one file per year:
+Gadi into DAILY_DIR (make_cycle6_daily.py and the other make_*.py next to the data), one file per year:
     ocean_daily_YYYY.nc    sst (K), sss, usurf, vsurf (u-cells), sfc_hflux_coupler, sfc_hflux_pme,
                            sfc_hflux_from_runoff, frazil_3d_int_z (W/m2), pme_river (kg/m2/s)
     ice_daily_YYYY.nc      aice
@@ -29,7 +29,12 @@ What each daily field is:
                            exactly -RHOI S_ICE 1e-3 dvidtt (dvidtt in m/s; ice made at the fixed ice salinity takes
                            its salt from the ocean): checked on Gadi against the monthly sfc_salt_flux_ice, R^2
                            0.99999 every year 1970-2018, rms difference 4e-10 against 1.6e-7 kg/m2/s (round-off).
-    aice, ice velocity     prescribed to the coupler (the open-water fraction; the ice-ocean stress)
+    aice                   prescribed to the coupler (the open-water fraction)
+    ice-ocean stress       the stress ACCESS-OM2's ice put on ACCESS-OM2's ocean, rebuilt with CICE's drag law from
+                           their own daily velocities and concentration (ice_ocean_stress), averaged onto the t-cells:
+                           prescribed with the ice (see "The daily coupler"). ACCESS-OM2 saves CICE's stress only
+                           monthly (strocnx_m): the monthly means of the rebuild match it with R^2 0.973-0.997
+                           (~10 % rms; ice_ocean_stress_check.txt, 1970-72).
     column heat and
     freshwater content     MONTHLY means only (no ACCESS-OM2 run saves sub-monthly 3D temperature and salinity):
                            linearly interpolated between mid-months to give every day a value. They serve as the
@@ -97,6 +102,36 @@ def u_to_t(field):
         return np.where(count > 0, total / np.maximum(count, 1), np.nan).astype(field.dtype)
 
 
+def t_to_u(field):
+    """
+    A t-cell field (..., H, W) on the u-cells (each the north-east corner of its t-cell): the mean of the four t-cells
+    around it, (i, j), (i+1, j), (i, j+1), (i+1, j+1), longitude periodic, the top row from its two t-cells. CICE's
+    to_ugrid, for the ice concentration on its U-points (aiu).
+    """
+    east = np.roll(field, -1, axis=-1)
+    north = lambda x: np.concatenate([x[..., 1:, :], np.full_like(x[..., :1, :], np.nan)], axis=-2)
+    corners = np.stack([field, east, north(field), north(east)])
+    count = np.isfinite(corners).sum(0)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(count > 0, np.nansum(corners, axis=0) / np.maximum(count, 1), np.nan).astype(field.dtype)
+
+
+RHOW = 1026.0          # kg/m3, CICE5 ice_constants
+DRAGIO = 0.00536       # cycle6 cice_in.nml (no turning angle: cosw = 1, sinw = 0)
+
+
+def ice_ocean_stress(aice_u, ice_u, ice_v, ocean_u, ocean_v):
+    """
+    The stress (N/m2, x and y, into the ocean) CICE's ice puts on the ocean, on the U-points:
+    -aiu rhow dragio |du| du, du = ocean - ice (CICE's strocn is the ocean's stress on the ice: minus this). Built here
+    from ACCESS-OM2's OWN daily ocean and ice velocities, so it is prescribed with the ice: nothing in it depends on
+    the emulator.
+    """
+    du, dv = ocean_u - ice_u, ocean_v - ice_v
+    drag = -aice_u * RHOW * DRAGIO * np.sqrt(du * du + dv * dv)
+    return (drag * du).astype(np.float32), (drag * dv).astype(np.float32)
+
+
 def day_of_year(dates):
     """Entry 0..365 of the 366-day table for every date: 29 Feb is entry 59, 1 Mar always entry 60."""
     dates = pd.DatetimeIndex(dates)
@@ -157,7 +192,7 @@ def read_daily_year(year, ocean_cells, folder=DAILY_DIR):
     """
     One year of daily fields at the ocean cells, each (days, N) float32:
         sst (degC), sss, u_surf, v_surf, total_surface_heat_flx (W/m2), ocean_freshwater_flux (kg/m2/s),
-        aice (0..1), ice_u, ice_v (m/s, averaged onto the t-cells)
+        aice (0..1), ice_tau_x, ice_tau_y (N/m2 into the ocean, averaged onto the t-cells)
     plus "dates" (days,) datetime64.
     """
     import netCDF4
@@ -186,6 +221,8 @@ def read_daily_year(year, ocean_cells, folder=DAILY_DIR):
             raise ValueError(f"{year} {name}: {x.shape[0]} daily records, expected {days}")
 
     at_ocean = lambda x: x.reshape(days, -1)[:, ocean_cells]
+    aice = np.clip(np.nan_to_num(ice["aice"]), 0.0, 1.0)
+    tau_x, tau_y = ice_ocean_stress(t_to_u(aice), velocity["uvel"], velocity["vvel"], ocean["usurf"], ocean["vsurf"])
     fields = {
         "sst": at_ocean(ocean["sst"]),
         "sss": at_ocean(ocean["sss"]),
@@ -193,9 +230,9 @@ def read_daily_year(year, ocean_cells, folder=DAILY_DIR):
         "v_surf": at_ocean(u_to_t(ocean["vsurf"])),
         "total_surface_heat_flx": at_ocean(sum(ocean[name] for name in HEAT_PARTS)),
         "ocean_freshwater_flux": at_ocean(ocean["pme_river"] - 1000.0 * ice_salt_flux(growth["dvidtt"]) / S_REF),
-        "aice": at_ocean(np.clip(np.nan_to_num(ice["aice"]), 0.0, 1.0)),
-        "ice_u": at_ocean(np.nan_to_num(u_to_t(velocity["uvel"]))),
-        "ice_v": at_ocean(np.nan_to_num(u_to_t(velocity["vvel"]))),
+        "aice": at_ocean(aice),
+        "ice_tau_x": at_ocean(np.nan_to_num(u_to_t(tau_x))),
+        "ice_tau_y": at_ocean(np.nan_to_num(u_to_t(tau_y))),
     }
     for name in ("sst", "sss", "u_surf", "v_surf", "total_surface_heat_flx", "ocean_freshwater_flux"):
         bad = ~np.isfinite(fields[name])
@@ -226,7 +263,7 @@ def build_daily_fields(monthly_path, out_path, years=range(1970, 2019), fit_year
         fluxes        (T, 2, N) float32  ACCESS-OM2's daily heat (W/m2) and freshwater (kg/m2/s) flux
         flux_mean     (366, 2, N)        their seasonal mean
         flux_scale    (2,)               one scale per flux (as forcing_scale: area-weighted rms of the seasonal std)
-        aice, ice_u, ice_v (T, N)        prescribed sea ice
+        aice, ice_tau_x, ice_tau_y (T, N)  prescribed sea ice: concentration, its stress on the ocean (N/m2)
         column_monthly (M, 2, N) float32 ACCESS-OM2's monthly-mean column contents (the training targets)
         months        ["YYYY-MM"] (M);  day_month (T,) long: each day's month;  day_of_year (T,) long: table entry
         dates         ["YYYY-MM-DD"] (T); day_of_month (T,) long, 0-based
@@ -297,8 +334,8 @@ def build_daily_fields(monthly_path, out_path, years=range(1970, 2019), fit_year
         "flux_mean": torch.from_numpy(np.stack(flux_mean, axis=1)),
         "flux_scale": torch.tensor(flux_scale, dtype=torch.float32),
         "aice": torch.from_numpy(joined.pop("aice")),
-        "ice_u": torch.from_numpy(joined.pop("ice_u")),
-        "ice_v": torch.from_numpy(joined.pop("ice_v")),
+        "ice_tau_x": torch.from_numpy(joined.pop("ice_tau_x")),
+        "ice_tau_y": torch.from_numpy(joined.pop("ice_tau_y")),
         "column_monthly": torch.from_numpy(column_monthly.astype(np.float32)),
         "months": [t.strftime("%Y-%m") for t in month_starts],
         "day_month": torch.from_numpy(day_month),
@@ -324,31 +361,23 @@ def build_daily_fields(monthly_path, out_path, years=range(1970, 2019), fit_year
 # The monthly coupler (coupler.py) with a one-day step. Per day d+1, from the emulator's surface of day d:
 #     heat, freshwater = ACCESS-OM2's flux of d+1 - B(ACCESS-OM2's surface of d+1) + B(the emulator's surface)
 #                        (+ R(the emulator's SSS) for the freshwater)
-#     tau              = B(the emulator's surface) + the ice-ocean stress on the emulator's current
+#     tau              = B(the emulator's surface) + ACCESS-OM2's ice-ocean stress of d+1
 # B is the open-ocean bulk formulae (coupler.open_ocean_fluxes) averaged over the day's 8 three-hourly JRA55-do
 # records, times the day's open-water fraction 1 - aice; R is MOM's salinity restoring (coupler.salinity_restoring)
 # towards the WOA13 target interpolated to the day (MOM interpolates it linearly between mid-months).
 #
 # The wind stress needs no ACCESS-OM2 flux: the daily output has none, and it has the two parts that make it. Over
-# open water it is B. Under the ice it is the stress CICE's ice puts on the ocean (cice_in.nml of cycle6: dragio =
-# 0.00536, no turning angle; CICE5's rhow = 1026 kg/m3):
-#     ocean stress = -aice rhow dragio |u_ocean - u_ice| (u_ocean - u_ice)
-# with ACCESS-OM2's daily ice velocity (prescribed, as the ice concentration) and the emulator's own current, so the
-# ocean feels the ice's drag as in ACCESS-OM2. Checked on Gadi (1970-72, ice_ocean_stress_check.txt): this form, on
-# CICE's U-points, reproduces CICE's daily strocn with R^2 0.973-0.997. Here it is taken on the t-cells (the
-# emulator's current is there): the ice velocity is averaged onto them as the current is.
+# open water it is B. Under the ice it is the stress ACCESS-OM2's ice put on ACCESS-OM2's ocean, prescribed with the
+# ice (ice_tau_x, ice_tau_y: CICE's drag law on ACCESS-OM2's own daily currents, see ice_ocean_stress), as the monthly
+# coupler takes ACCESS-OM2's whole stress and corrects only its open-water part.
+#
+# Why not CICE's drag law on the emulator's own current: with the ice velocity prescribed the drag cannot drag the
+# ice along, so a current that departs from ACCESS-OM2's meets a quadratically growing stress, once a day, and the
+# barely trained network answered it by departing further: in the Kara Sea the stress reached 1.5e5 forcing stds in
+# five days (December 2026). In ACCESS-OM2 the ice responds and CICE recomputes the drag every coupling step; run
+# through payu with CICE, the emulator gets that back.
 
-RHOW = 1026.0          # kg/m3, CICE5 ice_constants
-DRAGIO = 0.00536       # cycle6 cice_in.nml
 RECORDS_PER_DAY = 8
-
-
-def ice_ocean_stress(aice, ice_u, ice_v, u_ocean, v_ocean):
-    """The stress (N/m2, x and y) the sea ice puts on the ocean: -aice rhow dragio |du| du, du = ocean - ice."""
-    du, dv = u_ocean - ice_u, v_ocean - ice_v
-    speed = torch.sqrt(du * du + dv * dv + 1e-12)       # + 1e-12: a finite gradient where ocean and ice move together
-    drag = -aice * RHOW * DRAGIO * speed
-    return drag * du, drag * dv
 
 
 def _day_records(weather, months, first_records):
@@ -415,7 +444,7 @@ class DailyCoupler(nn.Module):
         # memory); each step copies only its days to the GPU.
         self.per_day = {
             "rest": inputs["rest"],                     # (T, 2, cells) heat, freshwater: ACCESS-OM2's flux - B(its surface)
-            "aice": fields["aice"], "ice_u": fields["ice_u"], "ice_v": fields["ice_v"],
+            "aice": fields["aice"], "ice_tau_x": fields["ice_tau_x"], "ice_tau_y": fields["ice_tau_y"],
             "top_cell_mass": inputs["top_cell_mass"],   # (T, cells)
             "restoring_target": inputs["restoring_target"],
         }
@@ -438,9 +467,8 @@ class DailyCoupler(nn.Module):
         restoring = salinity_restoring(surface[:, 3], self._day("restoring_target", days), self._day("top_cell_mass", days),
                                        self.cell_area)
         rest = self._day("rest", days)
-        tau_x, tau_y = ice_ocean_stress(aice, self._day("ice_u", days), self._day("ice_v", days), surface[:, 1], surface[:, 2])
         return torch.stack([rest[:, 0] + bulk[:, 0], rest[:, 1] + bulk[:, 1] + restoring,
-                            bulk[:, 2] + tau_x, bulk[:, 3] + tau_y], dim=1)
+                            bulk[:, 2] + self._day("ice_tau_x", days), bulk[:, 3] + self._day("ice_tau_y", days)], dim=1)
 
     def to_grid(self, x):
         """(B, C, cells) at the ocean cells -> (B, C, H, W), 0 on land."""
@@ -475,7 +503,7 @@ def build_daily_coupler_inputs(fields, weather, woa, monthly_top_cell_mass, out_
                           with the target)
         forcing_mean      (366, 4, cells) the seasonal mean of the coupled fluxes on ACCESS-OM2's surface: heat and
                           freshwater are ACCESS-OM2's own (+ the restoring on the climatological SSS, as the monthly
-                          coupler adds), tau is B + the ice-ocean stress on ACCESS-OM2's current
+                          coupler adds), tau is B + ACCESS-OM2's ice-ocean stress
         forcing_scale     (4,) one scale per flux, as data.forcing_scale (area-weighted rms of the seasonal std)
     """
     dates = pd.DatetimeIndex(fields["dates"])
@@ -506,8 +534,8 @@ def build_daily_coupler_inputs(fields, weather, woa, monthly_top_cell_mass, out_
         where = fit_position[days.cpu().numpy()]
         if (where >= 0).any():
             keep = torch.from_numpy(where >= 0).to(device)
-            tau_x, tau_y = ice_ocean_stress(aice, coupler._day("ice_u", days), coupler._day("ice_v", days), surface[:, 1], surface[:, 2])
-            tau_fit[where[where >= 0]] = torch.stack([bulk[:, 2] + tau_x, bulk[:, 3] + tau_y], 1)[keep].cpu().numpy()
+            tau = torch.stack([bulk[:, 2] + coupler._day("ice_tau_x", days), bulk[:, 3] + coupler._day("ice_tau_y", days)], 1)
+            tau_fit[where[where >= 0]] = tau[keep].cpu().numpy()
             # The restoring on the climatological SSS of the day (z = 0): enters the freshwater forcing's mean.
             climatological = coupler.physical_surface(torch.zeros_like(truth), days)[:, 3]
             restoring_fit[where[where >= 0]] = salinity_restoring(climatological, coupler._day("restoring_target", days),
@@ -613,8 +641,39 @@ class FluxFormStep(nn.Module):
         return out
 
 
+# =========================================================================================================
+# Memory: two months, as the monthly emulator sees
+# =========================================================================================================
+#
+# The monthly emulator sees the last two monthly means. The daily network sees the same two months, compactly: the
+# means of the two 30-day blocks before the latest two days, then the latest two days themselves (4 states, not 62).
+# The block means carry no gradient: training back-propagates through the scored days only.
+
+MEMORY_BLOCK_DAYS = 30
+MEMORY_DAYS = 2 * MEMORY_BLOCK_DAYS
+
+
+def network_prior(state, history, to_grid):
+    """
+    The network's input state, (B, 4 P, H, W): the means of the two 30-day blocks before the latest two days (oldest
+    first), then the latest two days.
+
+    state    (B, 2 P, H, W) z-scores of days d-1 and d
+    history  (B, MEMORY_DAYS, P, cells) z-scores of days d-61 .. d-2 at the ocean cells, oldest first
+    to_grid  DailyCoupler.to_grid
+    """
+    blocks = history.unflatten(1, (2, MEMORY_BLOCK_DAYS)).mean(2)                      # (B, 2, P, cells)
+    return torch.cat([to_grid(blocks[:, 0]), to_grid(blocks[:, 1]), state], dim=1)
+
+
+def advance_history(history, state, at_ocean, n_prognostic):
+    """The history one day on: drop its oldest day, add day d-1 (the older of state's two days), without gradients."""
+    older = at_ocean(state[:, :n_prognostic]).detach().to(history.dtype)
+    return torch.cat([history[:, 1:], older[:, None]], dim=1)
+
+
 @torch.no_grad()
-def daily_coupled_rollout(step, coupler, prior, first_day, n_days, dissipation, members=1, flux_previous=None):
+def daily_coupled_rollout(step, coupler, prior, history, first_day, n_days, dissipation, members=1, flux_previous=None):
     """
     Free-running daily rollout, every day's forcing from the coupler on the emulator's own previous day. Nothing per
     day is kept on the GPU or returned except small totals: a 49-year run has ~18,000 days.
@@ -622,18 +681,18 @@ def daily_coupled_rollout(step, coupler, prior, first_day, n_days, dissipation, 
     step       FluxFormStep;  coupler DailyCoupler
     dissipation GridScaleDissipation, one step per day on the SURFACE channels only: the columns stay exactly in
                flux form (a diffusion step on their z-scores would change their ocean totals)
-    prior      (1 or members, n_prior P, H, W) the states (z-scores) of the days first_day - n_prior .. first_day - 1,
-               oldest first: ACCESS-OM2's, or the end of an earlier rollout (last_state)
+    prior      (1 or members, 2 P, H, W) the states (z-scores) of days first_day - 2 and first_day - 1, and
+    history    (1 or members, MEMORY_DAYS, P, cells) those of the MEMORY_DAYS days before them: ACCESS-OM2's, or the
+               end of an earlier rollout (last_state, last_history)
     flux_previous (members, 4, cells) the coupled fluxes of day first_day - 1 (an earlier rollout's last_fluxes);
-               None: computed from the prior's second-latest state
+               None: computed from the prior's older day
     returns {
         "monthly": (members, months, P, cells) float32 on the CPU, the physical monthly mean of every predicted
                    calendar month (the first and last only over the days predicted in them), at the ocean cells,
         "months":  (months,) their month index,
         "column_totals": (members, n_days, 2) float64, ocean totals of the columns (J, kg) every day,
         "flux_totals":   (members, n_days, 4) float64, ocean totals of the coupled fluxes (W, kg/s, N, N) every day,
-        "last_state":    (members, n_prior P, H, W) the last n_prior predicted days, to carry on from,
-        "last_fluxes":   (members, 4, cells) the coupled fluxes of the last day,
+        "last_state", "last_history", "last_fluxes": to carry on from,
     }
     """
     device = next(step.parameters()).device
@@ -642,6 +701,8 @@ def daily_coupled_rollout(step, coupler, prior, first_day, n_days, dissipation, 
     P = step.n_prognostic
     state = prior.to(device).float()
     state = state.repeat(members // state.shape[0], 1, 1, 1)
+    history = history.to(device).float()
+    history = history.repeat(members // history.shape[0], 1, 1, 1)
     surface = torch.ones(P, dtype=torch.bool, device=device)
     surface[step.columns] = False
     days = torch.arange(first_day, first_day + n_days, device=device)
@@ -652,7 +713,7 @@ def daily_coupled_rollout(step, coupler, prior, first_day, n_days, dissipation, 
     column_totals, flux_totals = [], []
     day = torch.full((members,), first_day - 1, device=device)
     if flux_previous is None:
-        _, flux_previous = coupler(state[:, -2 * P:-P], day)
+        _, flux_previous = coupler(state[:, :P], day)
     flux_previous = flux_previous.to(device)
     position = 0
     for k in range(n_days):
@@ -660,31 +721,33 @@ def daily_coupled_rollout(step, coupler, prior, first_day, n_days, dissipation, 
         if k and months[k] != months[k - 1]:
             position += 1
         forcing, fluxes = coupler(state[:, -P:], day)
-        pred = step(state, forcing, coupler.mask, day, flux_previous[:, :2], fluxes[:, :2])
+        pred = step(network_prior(state, history, coupler.to_grid), forcing, coupler.mask, day, flux_previous[:, :2], fluxes[:, :2])
         pred = torch.where(surface[:, None, None], dissipation(pred), pred)
         physical = step.physical(step.at_ocean(pred), day)                   # (members, P, cells)
         monthly[:, position] += physical
         count[position] += 1
         column_totals.append((physical[:, step.columns] * coupler.cell_area).sum(-1).cpu())
         flux_totals.append((fluxes.double() * coupler.cell_area).sum(-1).cpu())
+        history = advance_history(history, state, step.at_ocean, P)
         state = torch.cat([state[:, P:], pred.to(state.dtype)], dim=1)
         flux_previous = fluxes
     step.train(was_training)
     return {"monthly": (monthly / count[None, :, None, None]).float().cpu(), "months": month_list.cpu(),
             "column_totals": torch.stack(column_totals, 1), "flux_totals": torch.stack(flux_totals, 1),
-            "last_state": state, "last_fluxes": flux_previous}
+            "last_state": state, "last_history": history, "last_fluxes": flux_previous}
 
 
-def daily_training_rollout(step, coupler, prior, first_days, free_days, scored_days, input_noise=0.0):
+def daily_training_rollout(step, coupler, prior, history, first_days, free_days, scored_days, input_noise=0.0):
     """
     One training rollout of the flux-form step through the daily coupler: free_days without gradients (the
     pushforward), then scored_days with them. Every row of the batch has its own first day (the members of one
     sample's ensemble share theirs); all run the same number of days.
 
-    prior       (B, n_prior P, H, W) ACCESS-OM2's states (z-scores) of the days before each row's first day, oldest first
+    prior       (B, 2 P, H, W) ACCESS-OM2's states (z-scores) of the two days before each row's first day, oldest first
+    history     (B, MEMORY_DAYS, P, cells) ACCESS-OM2's states of the MEMORY_DAYS days before those, oldest first
     first_days  (B,) day index of each row's first predicted day
-    input_noise std of the Gaussian noise (z-scores, ocean only) added to the state the network sees every day; the
-                coupler and the flux form take the state without it
+    input_noise std of the Gaussian noise (z-scores, ocean only) added every day to the state the network and the
+                step see (as the monthly training); the coupler takes the state without it
     returns
         predictions (B, scored_days, P, H, W) z-scores of every scored day (the surface channels are scored daily)
         monthly     (B, S, 2, cells) float64, the monthly means of the column contents over the scored days, physical
@@ -700,16 +763,19 @@ def daily_training_rollout(step, coupler, prior, first_days, free_days, scored_d
     day = first_days.to(device) - 1
     state = prior
 
-    def one_day(state, flux_previous, day):
+    def one_day(state, history, flux_previous, day):
         forcing, fluxes = coupler(state[:, -P:], day)
-        seen = state + input_noise * torch.randn_like(state) * coupler.mask if input_noise else state
+        seen = network_prior(state, history, coupler.to_grid)
+        if input_noise:
+            seen = seen + input_noise * torch.randn_like(seen) * coupler.mask
         return step(seen, forcing, coupler.mask, day, flux_previous[:, :2], fluxes[:, :2]), fluxes
 
     with torch.no_grad():
-        _, flux_previous = coupler(state[:, -2 * P:-P], day)
+        _, flux_previous = coupler(state[:, :P], day)
         for _ in range(free_days):
             day = day + 1
-            pred, flux_previous = one_day(state, flux_previous, day)
+            pred, flux_previous = one_day(state, history, flux_previous, day)
+            history = advance_history(history, state, step.at_ocean, P)
             state = torch.cat([state[:, P:], pred.to(state.dtype)], dim=1)
     # Under mixed precision PyTorch caches 16-bit copies of the weights; copies made without gradients would cut the
     # scored days off from the weights.
@@ -727,11 +793,12 @@ def daily_training_rollout(step, coupler, prior, first_days, free_days, scored_d
     predictions = []
     for k in range(scored_days):
         day = day + 1
-        pred, flux_previous = recompute_in_backward(one_day, state, flux_previous, day, use_reentrant=False)
+        pred, flux_previous = recompute_in_backward(one_day, state, history, flux_previous, day, use_reentrant=False)
         predictions.append(pred)
         columns = step.column_physical(step.at_ocean(pred[:, step.columns]), day)    # (B, 2, cells)
         for s in range(S):
             sums[s] = sums[s] + columns * (slot[:, k] == s).double()[:, None, None]
+        history = advance_history(history, state, step.at_ocean, P)
         state = torch.cat([state[:, P:], pred.to(state.dtype)], dim=1)
     monthly = torch.stack(sums, dim=1) / count.clamp(min=1).double()[:, :, None, None]
     return torch.stack(predictions, dim=1), monthly, months, whole

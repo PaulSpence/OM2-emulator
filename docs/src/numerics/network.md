@@ -7,9 +7,13 @@ $$
 $$
 
 `ForwardEmulator` wraps the UNet so that it predicts the **change**: persisting the current anomaly costs it nothing
-and it only learns the tendency. Inputs are two states × 6 variables + 4 coupled forcings = 16 channels, plus
-4 channels of fresh $\mathcal N(0,1)$ noise $\boldsymbol\epsilon$ in the ensemble, so every call samples a
-different next state.
+and it only learns the tendency. The monthly network's inputs are two states × 6 variables + 4 coupled forcings =
+16 channels, plus 4 channels of fresh $\mathcal N(0,1)$ noise $\boldsymbol\epsilon$ in the ensemble, so every call
+samples a different next state.
+
+**Memory of the daily network.** It sees the same two months, compactly: the means of the two 30-day blocks before
+the latest two days, then those two days (`daily.network_prior`; 4 states, 28 input channels with the forcing). Its
+widths follow the monthly network's 16 physical inputs, so it is the same size. The block means carry no gradient.
 
 ## UNet
 

@@ -53,16 +53,22 @@ with the target interpolated linearly in time between mid-months, as MOM does. O
 
 ## Wind stress under the sea ice (daily step)
 
-ACCESS-OM2's daily output has no wind stress, but it has both parts that make it: $B$ over open water, and the
-stress the ice puts on the ocean (CICE, `dragio = 0.00536`, no turning angle):
+ACCESS-OM2's daily output has no wind stress, and CICE's stress on the ocean is saved only monthly. Over open water the
+daily stress is $B$. Under the ice it is the stress ACCESS-OM2's ice put on ACCESS-OM2's ocean, **prescribed with
+the ice**: CICE's drag law (`dragio = 0.00536`, no turning angle)
 
 $$
 \boldsymbol\tau_\text{ice→ocean} = -a_\text{ice}\,\rho_w\,c_{io}\,|\mathbf u_o - \mathbf u_i|\,(\mathbf u_o - \mathbf u_i)
 $$
 
-with ACCESS-OM2's daily ice velocity (prescribed) and the emulator's current. This reproduces CICE's daily stress on
-the ocean with R² 0.973–0.997; the monthly means of the daily coupled stress match ACCESS-OM2's monthly stress with
-R² 0.995 (x) and 0.986 (y).
+on ACCESS-OM2's **own** daily ocean and ice velocities and concentration. Its monthly means match CICE's monthly
+stress with R² 0.973–0.997 (~10% rms).
+
+Applied to the emulator's own current instead, the drag ran away: prescribed ice cannot be dragged along, so a current
+that departs from ACCESS-OM2's meets a quadratically growing stress, once a day, and an early network answered it by
+departing further (in the Kara Sea the stress reached 10⁵ forcing stds within five days). In ACCESS-OM2 the ice
+responds and CICE recomputes the drag every coupling step; [run through payu](../running_with_payu.md) with CICE, the
+emulator gets that feedback back.
 
 ## Gradients
 

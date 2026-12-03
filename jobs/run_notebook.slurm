@@ -23,7 +23,7 @@
 # node-local copies. Memory-mapped from /scratch, every copy of the notebook faulted them in at ~100 MB/s (the
 # weather cache alone took 17 minutes per job). The caches (bytes):
 #   coupler_weather_all_v1.pt  the 3-hourly JRA55-do weather (both UNet notebooks, the daily notebook)
-#   daily_fields_v4.pt, daily_coupler_v3.pt  the daily notebook's data and coupler inputs
+#   daily_fields_v5.pt, daily_coupler_v4.pt  the daily notebook's data and coupler inputs
 #SBATCH --job-name=om2-notebook
 #SBATCH --account=pawsey0364-gpu
 #SBATCH --partition=gpu-highmem
@@ -39,7 +39,7 @@ set -euo pipefail
 REPO=/software/projects/pawsey0364/txs156/OM2-emulator
 VENV=/software/projects/pawsey0364/txs156/venvs/om2-emulator
 CACHE=/scratch/pawsey0364/txs156/OM2-emulator/cache
-CACHES="coupler_weather_all_v1.pt:102126679702 daily_fields_v4.pt:56734205387 daily_coupler_v3.pt:20398751232"
+CACHES="coupler_weather_all_v1.pt:102126679702 daily_fields_v5.pt:56734205387 daily_coupler_v4.pt:20398751232"
 
 module load rclone/1.68.1
 START=$(date +%s)

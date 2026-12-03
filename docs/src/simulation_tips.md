@@ -23,6 +23,10 @@ Lessons that cost a run to learn.
 
 - **Start daily networks from persistence** and lengthen rollouts gradually: an untrained network diverges within
   a month of daily steps.
+- **Count the curriculum in updates, not epochs.** A daily epoch of one draw per month is ~11 updates; the first
+  daily run moved to 5-day rollouts after 33 and blew up. Draw each month several times per epoch.
+- **Nothing the emulator's surface feeds back on should be stiffer than the step.** CICE's quadratic ice drag on the
+  emulator's current, with the ice prescribed, ran away within five days; the stress under the ice is prescribed.
 - **Constant batch sizes** (`drop_last=True`): a smaller last batch makes `torch.compile` recompile mid-epoch, which
   broke recomputed (checkpointed) steps.
 - **Do not nest `torch.utils.checkpoint`**: a nested recompute failed PyTorch's metadata check after a recompile.

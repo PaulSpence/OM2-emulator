@@ -16,7 +16,12 @@ as training proceeds.
 | | Stage 1 (deterministic) | Stage 2 (CRPS ensemble) |
 |---|---|---|
 | Monthly | scored 1 → 4 → 12 months | 12 scored, then after 24 and 48 free months; 4 members, input noise 0.1 |
-| Daily | scored 1 → 5 → 15 days (surface only), then a whole month | a month after 0, 90, 365 free days; 4 members, input noise 0.1 |
+| Daily | scored 1 → 5 → 15 days (surface only), then a month, then a month after 365 free days | a month after 0, 365, 1,460 free days; 4 members, input noise 0.1 |
+
+The daily horizons match the monthly ones in days through the **free** steps, which cost ~0.02 s a day without
+gradients, rather than through long scored windows (~0.5 s a day with them). Each training month is drawn 10 times
+per stage-1 epoch (from a different random day in the short rollouts), so the network gets ~300 updates on 1-day
+rollouts before the first 5-day ones.
 
 Adam with a cosine learning-rate decay; 16-bit mixed precision. Validation always scores the same rollout length
 from the true state (36 months monthly, one month daily) so its loss is comparable between epochs.
