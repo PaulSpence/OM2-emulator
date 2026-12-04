@@ -6,7 +6,7 @@ experiment: it loads the data, builds the coupler and the network, trains, and t
 ## 1. Get the code
 
 ```bash
-git clone git@github.com:PaulSpence/OM2-emulator.git
+git clone git@github.com:COSIMA/OM2-emulator.git
 cd OM2-emulator
 git checkout setonix
 ```

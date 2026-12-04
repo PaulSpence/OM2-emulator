@@ -29,8 +29,8 @@ html_theme = "furo"
 html_title = "ACCESS-OEm"
 html_static_path = []
 html_theme_options = {
-    "source_repository": "https://github.com/PaulSpence/OM2-emulator/",
-    "source_branch": "setonix",
+    "source_repository": "https://github.com/COSIMA/OM2-emulator/",
+    "source_branch": "main",
     "source_directory": "docs/src/",
 }
 
