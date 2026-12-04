@@ -1,0 +1,920 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../">
+  <head><meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" />
+
+    <!-- Generated with Sphinx 8.1.3 and Furo 2024.08.06 -->
+        <title>Experiment.config - ACCESS-OEm</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=354aac6f" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=302659d7" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f8f8f8;
+  --color-code-foreground: black;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc">
+<label class="overlay sidebar-overlay" for="__navigation">
+  <div class="visually-hidden">Hide navigation sidebar</div>
+</label>
+<label class="overlay toc-overlay" for="__toc">
+  <div class="visually-hidden">Hide table of contents sidebar</div>
+</label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <div class="visually-hidden">Toggle site navigation sidebar</div>
+        <i class="icon"><svg><use href="#svg-menu"></use></svg></i>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../index.html"><div class="brand">ACCESS-OEm</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle">
+          <div class="visually-hidden">Toggle Light / Dark / Auto color theme</div>
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <div class="visually-hidden">Toggle table of contents sidebar</div>
+        <i class="icon"><svg><use href="#svg-toc"></use></svg></i>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  
+  
+  <span class="sidebar-brand-text">ACCESS-OEm</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Home</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../why_ocean_emulation.html">Why ocean emulation?</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../quick_start.html">Quick start</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../running_on_hpc.html">Running on HPC</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../running_with_payu.html">Running with payu</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../examples.html">Examples</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Physics</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../physics/overview.html">What is emulated</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../physics/coupler.html">The coupler</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../physics/budgets.html">Global budgets</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Numerical implementation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../numerics/data.html">Data and normalisation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../numerics/network.html">The network</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../numerics/training.html">Training</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../numerics/daily_step.html">The daily step</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../numerics/free_runs.html">Free runs</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Validation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../validation.html">Validation</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Guides</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../simulation_tips.html">Simulation tips</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../contributing.html">Contributor’s guide</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Appendix</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../appendix/library.html">Library</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../appendix/references.html">References</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle">
+              <div class="visually-hidden">Toggle Light / Dark / Auto color theme</div>
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <div class="visually-hidden">Toggle table of contents sidebar</div>
+            <i class="icon"><svg><use href="#svg-toc"></use></svg></i>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for Experiment.config</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""</span>
+<span class="sd">Experiment configuration: every user-facing setting of an emulator run.</span>
+
+<span class="sd">The notebook builds one ``ExperimentConfig`` and passes it to the builders in</span>
+<span class="sd">this package (``build_data``, ``build_model``, ``build_losses``,</span>
+<span class="sd">``build_module``, ``build_trainer`` and the evaluation functions). Nothing else</span>
+<span class="sd">in the notebook should need editing to change an experiment.</span>
+
+<span class="sd">Dates are "YYYY-MM" strings. All date ranges are INCLUSIVE.</span>
+
+<span class="sd">Sample dates: a training/validation sample is identified by its INITIAL month,</span>
+<span class="sd">the month of its last prior state. A sample with initial month t uses the prior</span>
+<span class="sd">states t-n_prior+1 ... t, and predicts months t+1 ... t+posterior_steps, driven</span>
+<span class="sd">by the forcing in those same months.</span>
+<span class="sd">"""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">dataclasses</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="c1"># Names accepted by the registries in models.py and losses.py. Kept here so the</span>
+<span class="c1"># config can be validated before anything expensive runs.</span>
+<span class="n">KNOWN_ARCHITECTURES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"unet"</span><span class="p">,</span> <span class="s2">"samudra"</span><span class="p">)</span>
+<span class="c1"># Fitting terms. Every budget in LossConfig.closures adds a "&lt;budget&gt;_closure" term.</span>
+<span class="n">KNOWN_LOSS_TERMS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"local_mse"</span><span class="p">,</span> <span class="s2">"spectral"</span><span class="p">,</span> <span class="s2">"crps"</span><span class="p">)</span>
+<span class="c1"># How the emulator turns one state into the next (see ExperimentConfig.paradigm).</span>
+<span class="n">KNOWN_PARADIGMS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"deterministic"</span><span class="p">,</span> <span class="s2">"crps_ensemble"</span><span class="p">,</span> <span class="s2">"diffusion"</span><span class="p">)</span>
+<span class="n">CLOSURE_SUFFIX</span> <span class="o">=</span> <span class="s2">"_closure"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_month</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Parse a "YYYY-MM" string to a pandas month period, with a clear error."""</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">Period</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">freq</span><span class="o">=</span><span class="s2">"M"</span><span class="p">)</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Expected a 'YYYY-MM' date, got </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">err</span>
+
+
+<div class="viewcode-block" id="rollout_spec">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.rollout_spec">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">rollout_spec</span><span class="p">(</span><span class="n">steps</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"rollout_steps"</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    A rollout length as (n_free, n_trained): n -&gt; (0, n); [n_free, n_trained]</span>
+<span class="sd">    -&gt; (n_free, n_trained). See WindowConfig.rollout_steps.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">steps</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">steps</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">steps</span><span class="si">}</span><span class="s2">: use n or [n_free, n_trained]"</span><span class="p">)</span>
+        <span class="n">n_free</span><span class="p">,</span> <span class="n">n_trained</span> <span class="o">=</span> <span class="n">steps</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">n_free</span><span class="p">,</span> <span class="n">n_trained</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">steps</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">n_free</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n_trained</span><span class="p">,</span> <span class="nb">int</span><span class="p">))</span> <span class="ow">or</span> <span class="n">n_free</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">n_trained</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">steps</span><span class="si">}</span><span class="s2">: need integers n_free &gt;= 0 and n_trained &gt;= 1"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">n_free</span><span class="p">,</span> <span class="n">n_trained</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_range</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">date_range</span><span class="p">):</span>
+    <span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="p">(</span><span class="n">_month</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">date_range</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">end</span> <span class="o">&lt;</span> <span class="n">start</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> ends (</span><span class="si">{</span><span class="n">date_range</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">) before it starts (</span><span class="si">{</span><span class="n">date_range</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="NormalisationConfig">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.NormalisationConfig">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">NormalisationConfig</span><span class="p">:</span>
+    <span class="c1"># Every variable is standardised as z = (x - mean) / std with its monthly</span>
+    <span class="c1"># climatology: the mean and std of each grid cell for each calendar month.</span>
+    <span class="c1"># Months used to fit the statistics (inclusive). Keep this inside the</span>
+    <span class="c1"># training period so no validation/test information leaks into them.</span>
+    <span class="n">fit_period</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"1970-01"</span><span class="p">,</span> <span class="s2">"2004-02"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="DataConfig">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.DataConfig">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">DataConfig</span><span class="p">:</span>
+    <span class="c1"># The emulator NetCDF file (see notebooks/Extract_om2_data.ipynb).</span>
+    <span class="n">path</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="c1"># Prognostic variables: predicted by the model AND fed back as its inputs at</span>
+    <span class="c1"># the next rollout step. These are both the output variables and the</span>
+    <span class="c1"># autoregressive state inputs.</span>
+    <span class="n">prognostic</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="p">[</span><span class="s2">"ocean_heat_content_2d"</span><span class="p">])</span>
+    <span class="c1"># Forcing variables: prescribed from the data at every step, never predicted.</span>
+    <span class="n">forcing</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
+        <span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="p">[</span><span class="s2">"total_surface_heat_flx"</span><span class="p">,</span> <span class="s2">"tau_x"</span><span class="p">,</span> <span class="s2">"tau_y"</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="c1"># Land mask: cells where this variable is NaN at the first time are land.</span>
+    <span class="n">mask_variable</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"total_surface_heat_flx"</span>
+    <span class="n">area_variable</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"area_t"</span>
+    <span class="c1"># File with geolat_t and geolon_t at every T cell, land included (the row lengths of the</span>
+    <span class="c1"># spectral loss and spectra, Emulator.grid_row_length_km). None -&gt; the data file itself; the</span>
+    <span class="c1"># ACCESS-OM2 emulator files mask them over land, so give the grid file, e.g.</span>
+    <span class="c1"># /g/data/ik11/grids/ocean_grid_10.nc for 1 deg.</span>
+    <span class="n">grid_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">normalisation</span><span class="p">:</span> <span class="n">NormalisationConfig</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">NormalisationConfig</span><span class="p">)</span>
+    <span class="c1"># Where the normalised fields are cached. None -&gt; "&lt;data dir&gt;/emulator_cache".</span>
+    <span class="c1"># The cache file name includes a hash of every data setting, so changing</span>
+    <span class="c1"># any of them builds a new cache automatically.</span>
+    <span class="n">cache_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="TimeConfig">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.TimeConfig">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TimeConfig</span><span class="p">:</span>
+    <span class="c1"># Full time axis loaded from the file (inclusive). All other dates must lie</span>
+    <span class="c1"># inside it, including the prior states and targets of every sample.</span>
+    <span class="n">time_axis</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"1970-01"</span><span class="p">,</span> <span class="s2">"2018-12"</span><span class="p">)</span>
+    <span class="c1"># Initial months of the training and validation samples (inclusive).</span>
+    <span class="c1"># Training windows must also END inside `train` (targets &lt;= train[1]), so</span>
+    <span class="c1"># training never sees the validation or test months; initial months too</span>
+    <span class="c1"># late for a full posterior_steps window are dropped.</span>
+    <span class="n">train</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"1970-02"</span><span class="p">,</span> <span class="s2">"2004-01"</span><span class="p">)</span>
+    <span class="n">valid</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"2004-02"</span><span class="p">,</span> <span class="s2">"2005-01"</span><span class="p">)</span>
+    <span class="c1"># Skill test: a single free-running rollout seeded from the truth at</span>
+    <span class="c1"># test[0], driven by the real forcing, predicting test[0]+1 ... test[1]+1.</span>
+    <span class="n">test</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"2005-02"</span><span class="p">,</span> <span class="s2">"2018-11"</span><span class="p">)</span>
+    <span class="c1"># Control run: the forcing of these months (inclusive) repeated</span>
+    <span class="c1"># control_repeats times, seeded from the truth at control[0]. Isolates</span>
+    <span class="c1"># drift under (near-)constant forcing. None disables it. Default: May 1990 -</span>
+    <span class="c1"># April 1991, the repeat year of ACCESS-OM2's RYF runs, whose net surface</span>
+    <span class="c1"># heat flux is ~-0.03 W/m2 (2003: -0.5 W/m2, a forced drift in the control).</span>
+    <span class="n">control</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"1990-05"</span><span class="p">,</span> <span class="s2">"1991-04"</span><span class="p">)</span>
+    <span class="n">control_repeats</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span></div>
+
+
+
+<div class="viewcode-block" id="WindowConfig">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.WindowConfig">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">WindowConfig</span><span class="p">:</span>
+    <span class="c1"># Number of past states the model sees (t-n_prior+1 ... t).</span>
+    <span class="n">n_prior</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2</span>
+    <span class="c1"># Targets available per sample (the posterior window). Rollouts can use up</span>
+    <span class="c1"># to this many steps.</span>
+    <span class="n">posterior_steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">12</span>
+    <span class="c1"># Autoregressive steps per training sample: n (all trained), or</span>
+    <span class="c1"># [n_free, n_trained] ("pushforward", Brandstetter, Worrall &amp; Welling 2022,</span>
+    <span class="c1"># ICLR, "Message Passing Neural PDE Solvers"): n_free steps run WITHOUT</span>
+    <span class="c1"># gradients from the true initial state, then the loss is taken over the</span>
+    <span class="c1"># next n_trained steps. The model is trained on its own drifted states at</span>
+    <span class="c1"># leads n_free+1 .. n_free+n_trained (where long-rollout damping and noise</span>
+    <span class="c1"># show up), for the cost of n_free forward passes with no stored</span>
+    <span class="c1"># activations and no backward pass. n_free + n_trained &lt;= posterior_steps.</span>
+    <span class="n">rollout_steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">list</span> <span class="o">=</span> <span class="mi">12</span>
+    <span class="c1"># Optional curriculum: {first_epoch: rollout_steps}, each entry as above,</span>
+    <span class="c1"># e.g. {0: 1, 5: 4, 10: 12, 15: [24, 12]}. Training cost scales linearly</span>
+    <span class="c1"># with the trained steps. None = always rollout_steps.</span>
+    <span class="n">rollout_schedule</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="c1"># Steps used for validation (all scored). None = all steps of rollout_steps.</span>
+    <span class="c1"># Keep it fixed so val_loss stays comparable across epochs when a schedule</span>
+    <span class="c1"># is used.</span>
+    <span class="n">valid_rollout_steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="ClosureConfig">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.ClosureConfig">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ClosureConfig</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    One global budget for a "&lt;budget&gt;_closure" loss term: the area-integrated</span>
+<span class="sd">    change of a content (prognostic) must match the time-integrated surface</span>
+<span class="sd">    flux (forcing). The flux must be in content units per second.</span>
+<span class="sd">    """</span>
+    <span class="n">content_variable</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">flux_variable</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">surface_flux_sign</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>  <span class="c1"># +1 if positive flux means INTO the ocean</span>
+    <span class="n">min_scale</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>          <span class="c1"># floor on the residual's normalisation scale (content units x m^2)</span>
+    <span class="c1"># Enforce the budget exactly after every model step (constraints.</span>
+    <span class="c1"># GlobalBudgetConstraint) whenever the content is predicted and the flux is</span>
+    <span class="c1"># forcing: the global content change then equals the surface flux</span>
+    <span class="c1"># integrated over true month lengths, so global drift is impossible. With</span>
+    <span class="c1"># it on, the soft "&lt;budget&gt;_closure" loss term is redundant.</span>
+    <span class="n">enforce</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_default_closures</span><span class="p">():</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="c1"># OHC (J/m^2) vs surface heat flux incl. frazil (W/m^2); min_scale in J.</span>
+        <span class="s2">"heat"</span><span class="p">:</span> <span class="n">ClosureConfig</span><span class="p">(</span><span class="s2">"ocean_heat_content_2d"</span><span class="p">,</span> <span class="s2">"total_surface_heat_flx"</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0e20</span><span class="p">),</span>
+        <span class="c1"># Freshwater content rel. to 35 psu (kg/m^2) vs P-E+R-ice salt flux (kg/m^2/s); min_scale in kg.</span>
+        <span class="s2">"freshwater"</span><span class="p">:</span> <span class="n">ClosureConfig</span><span class="p">(</span><span class="s2">"ocean_freshwater_content_2d"</span><span class="p">,</span> <span class="s2">"ocean_freshwater_flux"</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0e12</span><span class="p">),</span>
+    <span class="p">}</span>
+
+
+<div class="viewcode-block" id="LossConfig">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.LossConfig">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">LossConfig</span><span class="p">:</span>
+    <span class="c1"># Loss terms and their weights, summed at every rollout step and averaged</span>
+    <span class="c1"># over the steps. A weight of 0 removes the term entirely.</span>
+    <span class="c1">#   local_mse      -- ocean-masked MSE in z-score space (primary fit)</span>
+    <span class="c1">#   spectral       -- squared log10 difference in energy per band of physical zonal</span>
+    <span class="c1">#                     wavenumber: penalises lost large-scale energy (blurring) and</span>
+    <span class="c1">#                     excess small-scale energy (noise growth), phase-free</span>
+    <span class="c1">#   &lt;budget&gt;_closure -- global budget closure on physical anomalies, one</span>
+    <span class="c1">#                     per entry in `closures` (heat_closure, freshwater_closure);</span>
+    <span class="c1">#                     see issue #43: the true data score ~0.5 on heat_closure</span>
+    <span class="c1"># A weight may also be a list with one ABSOLUTE weight per rollout step.</span>
+    <span class="n">terms</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
+        <span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="p">{</span><span class="s2">"local_mse"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"spectral"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span> <span class="s2">"heat_closure"</span><span class="p">:</span> <span class="mf">0.1</span><span class="p">,</span> <span class="s2">"freshwater_closure"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">}</span>
+    <span class="p">)</span>
+    <span class="c1"># Optional relative emphasis per rollout step, applied to every term and</span>
+    <span class="c1"># rescaled to mean 1 (so it changes the balance across lead times, not the</span>
+    <span class="c1"># overall size), e.g. [1] * 6 + [2] * 6. Length must be posterior_steps.</span>
+    <span class="c1"># Per-step entries (here and in `terms`) index the SCORED steps: with a</span>
+    <span class="c1"># [n_free, n_trained] rollout, entry 0 is the first trained step.</span>
+    <span class="n">step_weights</span><span class="p">:</span> <span class="nb">list</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="c1"># The budgets available as "&lt;budget&gt;_closure" terms: {budget: ClosureConfig}.</span>
+    <span class="n">closures</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">_default_closures</span><span class="p">)</span></div>
+
+    <span class="c1"># Time step: the true length of each month (fields["month_seconds"]); a</span>
+    <span class="c1"># fixed 30-day month biased the global heat budget by about half of the</span>
+    <span class="c1"># 1970-2018 OHC change.</span>
+
+
+<div class="viewcode-block" id="ModelConfig">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.ModelConfig">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ModelConfig</span><span class="p">:</span>
+    <span class="c1"># "unet": this package's mask-aware UNet. "samudra": the Samudra ConvNeXt</span>
+    <span class="c1"># U-Net (Emulator.samudra_unet), sized by samudra_ch_width / samudra_dilation.</span>
+    <span class="n">arch</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"unet"</span>
+    <span class="c1"># UNet channel widths scale with the number of input channels</span>
+    <span class="c1"># (n_prior * prognostic + forcing): width_multiplier x inputs at 1/2</span>
+    <span class="c1"># resolution, doubling at each deeper level. &gt;= 2 lets the first ReLU layer</span>
+    <span class="c1"># carry every signed input; memory grows ~linearly with it.</span>
+    <span class="n">width_multiplier</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">4</span>
+    <span class="c1"># arch="samudra": channel width and dilation per level. Samudra's published</span>
+    <span class="c1"># defaults ([200, 250, 300, 400], [1, 2, 4, 8]) are about 127 million</span>
+    <span class="c1"># parameters; scale the widths down for a size-matched comparison.</span>
+    <span class="n">samudra_ch_width</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="p">[</span><span class="mi">200</span><span class="p">,</span> <span class="mi">250</span><span class="p">,</span> <span class="mi">300</span><span class="p">,</span> <span class="mi">400</span><span class="p">])</span>
+    <span class="n">samudra_dilation</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">])</span></div>
+
+
+
+<div class="viewcode-block" id="TrainConfig">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.TrainConfig">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TrainConfig</span><span class="p">:</span>
+    <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">64</span>
+    <span class="c1"># Effective batch = batch_size * accumulate_grad_batches.</span>
+    <span class="n">accumulate_grad_batches</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">max_epochs</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">200</span>
+    <span class="n">lr</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-4</span>
+    <span class="n">weight_decay</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="n">lr_scheduler</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># None or "cosine"</span>
+    <span class="n">gradient_clip_val</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="c1"># Recompute each rollout step's activations in the backward pass instead</span>
+    <span class="c1"># of storing all of them: peak memory ~1 step instead of rollout_steps</span>
+    <span class="c1"># steps, for ~30% more compute. Lets wide models train with large batches.</span>
+    <span class="n">checkpoint_rollout_steps</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="c1"># With checkpointing on: keep the activations of up to this many rollout</span>
+    <span class="c1"># steps (no recompute for them) and checkpoint the rest. Peak memory ~</span>
+    <span class="c1"># (this + 1) steps; each kept step saves ~1/4 of a step's compute. Raise it</span>
+    <span class="c1"># until training runs out of memory, then step back. 0 = checkpoint all.</span>
+    <span class="n">rollout_steps_in_memory</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="c1"># torch.compile the model (fuses the elementwise mask/ReLU operations).</span>
+    <span class="c1"># Experimental: the first steps are slow while it compiles, and a smaller</span>
+    <span class="c1"># last batch triggers one recompile.</span>
+    <span class="n">compile_model</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="c1"># Lightning precision: "32-true", or "16-mixed" (fp16, ~1.5x faster on a</span>
+    <span class="c1"># V100). Predictions are cast back to float32 before the losses.</span>
+    <span class="n">precision</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"32-true"</span>
+    <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">42</span>
+    <span class="c1"># DataLoader workers. Batches are only initial-month indices (the windows</span>
+    <span class="c1"># are cut on the GPU), so 0 is right here.</span>
+    <span class="n">num_workers</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">check_val_every_n_epoch</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="c1"># Directory for the config, CSV logs and checkpoints. None = no logging or</span>
+    <span class="c1"># checkpointing (training still works; the model stays in memory).</span>
+    <span class="n">run_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="c1"># Warn before training if other processes are using the GPU.</span>
+    <span class="n">gpu_check</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span></div>
+
+
+
+<div class="viewcode-block" id="EvalConfig">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.EvalConfig">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">EvalConfig</span><span class="p">:</span>
+    <span class="n">run_skill_test</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">run_control</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="c1"># Snapshot maps: months ("YYYY-MM") or years ("YYYY"), one row each.</span>
+    <span class="n">snapshot_periods</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="p">[</span><span class="s2">"2005-05"</span><span class="p">,</span> <span class="s2">"2010-12"</span><span class="p">,</span> <span class="s2">"2015-12"</span><span class="p">])</span>
+    <span class="c1"># Colour limits of the anomaly / difference maps: a number for every</span>
+    <span class="c1"># variable, {variable: number}, or None. Variables without a number get</span>
+    <span class="c1"># the 99th percentile of |truth anomaly| / |difference|.</span>
+    <span class="n">anomaly_scale</span><span class="p">:</span> <span class="nb">object</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">difference_scale</span><span class="p">:</span> <span class="nb">object</span> <span class="o">=</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="EnsembleConfig">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.EnsembleConfig">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">EnsembleConfig</span><span class="p">:</span>
+    <span class="c1"># CRPS ensemble (paradigm "crps_ensemble"): the UNet gets noise_channels</span>
+    <span class="c1"># extra inputs of fresh Gaussian noise at every step, so each rollout is</span>
+    <span class="c1"># one sample. Trained with the "crps" loss term over train_members members</span>
+    <span class="c1"># per sample (memory and compute ~ train_members x deterministic).</span>
+    <span class="n">noise_channels</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4</span>
+    <span class="n">train_members</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4</span>
+    <span class="c1"># Members per skill-test rollout, for every stochastic paradigm.</span>
+    <span class="n">eval_members</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span></div>
+
+
+
+<div class="viewcode-block" id="DiffusionConfig">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.DiffusionConfig">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">DiffusionConfig</span><span class="p">:</span>
+    <span class="c1"># Residual diffusion (paradigm "diffusion"), after CorrDiff (Mardani et al.</span>
+    <span class="c1"># 2025): a frozen deterministic model gives the mean next state and an EDM</span>
+    <span class="c1"># denoiser (Karras et al. 2022) samples the residual. Training draws noise</span>
+    <span class="c1"># levels sigma ~ lognormal(p_mean, p_std); sampling runs sampler_steps</span>
+    <span class="c1"># Heun steps from sigma_max to sigma_min (2 * sampler_steps - 1 network</span>
+    <span class="c1"># evaluations per month).</span>
+    <span class="c1"># Also used for the free-running months of rollout (pushforward) training:</span>
+    <span class="c1"># training must see the states the evaluated model produces (a 4-step sampler</span>
+    <span class="c1"># there gave states ~5x outside the data and losses ~60x normal, and diverged).</span>
+    <span class="n">sampler_steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">18</span>
+    <span class="n">sigma_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.002</span>
+    <span class="n">sigma_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">80.0</span>
+    <span class="n">rho</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">7.0</span>
+    <span class="n">p_mean</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.2</span>
+    <span class="n">p_std</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.2</span>
+    <span class="c1"># Denoiser width multiplier (its own UNet; see ModelConfig.width_multiplier).</span>
+    <span class="n">width_multiplier</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">4</span></div>
+
+
+
+<span class="c1"># Fields removed from the code that saved configs may still hold: ExperimentConfig.load</span>
+<span class="c1"># drops them (any other unknown field is an error). {section: fields}</span>
+<span class="n">RETIRED_FIELDS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="c1"># 21e807e: rollout-trained diffusion's free months use the evaluation sampler</span>
+    <span class="c1"># (sampler_steps). Training-only, so loading a trained stage without it is exact.</span>
+    <span class="s2">"diffusion"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"pushforward_sampler_steps"</span><span class="p">,),</span>
+    <span class="c1"># Land filling (Neumann/Dirichlet) replaced by partial convolutions again. NOT exact:</span>
+    <span class="c1"># a stage trained with land filling behaves differently under partial convolutions.</span>
+    <span class="s2">"data"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"boundary_conditions"</span><span class="p">,),</span>
+    <span class="c1"># Refinement modules (latent_residual bottleneck, spatial_residual output head) removed.</span>
+    <span class="c1"># Exact for every saved run: all had both switched off (None).</span>
+    <span class="s2">"model"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"output_head"</span><span class="p">,</span> <span class="s2">"output_head_hidden_channels"</span><span class="p">,</span> <span class="s2">"output_head_residual_scale"</span><span class="p">,</span>
+              <span class="s2">"latent_processor"</span><span class="p">,</span> <span class="s2">"latent_residual_scale"</span><span class="p">,</span>
+              <span class="c1"># South-edge padding is always zeros now; every saved run used "zeros", so exact.</span>
+              <span class="s2">"padding_mode"</span><span class="p">,</span>
+              <span class="c1"># Always channels-last now; every saved run used True, so exact.</span>
+              <span class="s2">"channels_last"</span><span class="p">),</span>
+<span class="p">}</span>
+
+
+<div class="viewcode-block" id="ExperimentConfig">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.ExperimentConfig">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ExperimentConfig</span><span class="p">:</span>
+    <span class="n">data</span><span class="p">:</span> <span class="n">DataConfig</span>
+    <span class="n">time</span><span class="p">:</span> <span class="n">TimeConfig</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">TimeConfig</span><span class="p">)</span>
+    <span class="n">window</span><span class="p">:</span> <span class="n">WindowConfig</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">WindowConfig</span><span class="p">)</span>
+    <span class="n">loss</span><span class="p">:</span> <span class="n">LossConfig</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">LossConfig</span><span class="p">)</span>
+    <span class="n">model</span><span class="p">:</span> <span class="n">ModelConfig</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">ModelConfig</span><span class="p">)</span>
+    <span class="n">train</span><span class="p">:</span> <span class="n">TrainConfig</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">TrainConfig</span><span class="p">)</span>
+    <span class="nb">eval</span><span class="p">:</span> <span class="n">EvalConfig</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">EvalConfig</span><span class="p">)</span>
+    <span class="c1"># "deterministic": one next state per step (ForwardEmulator).</span>
+    <span class="c1"># "crps_ensemble": a ForwardEmulator with noise inputs, trained with CRPS (see ensemble).</span>
+    <span class="c1"># "diffusion": deterministic mean + sampled residual (see diffusion).</span>
+    <span class="n">paradigm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"deterministic"</span>
+    <span class="n">ensemble</span><span class="p">:</span> <span class="n">EnsembleConfig</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">EnsembleConfig</span><span class="p">)</span>
+    <span class="n">diffusion</span><span class="p">:</span> <span class="n">DiffusionConfig</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="n">DiffusionConfig</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">validate</span><span class="p">()</span>
+
+    <span class="c1"># ------------------------------------------------------------------ checks</span>
+<div class="viewcode-block" id="ExperimentConfig.validate">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.ExperimentConfig.validate">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">validate</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Raise ValueError on any inconsistent setting, before any work is done."""</span>
+        <span class="n">d</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">lo</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">tr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">time</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">window</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">loss</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">train</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">d</span><span class="o">.</span><span class="n">prognostic</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"data.prognostic must list at least one variable"</span><span class="p">)</span>
+        <span class="n">overlap</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">prognostic</span><span class="p">)</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">forcing</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">overlap</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">overlap</span><span class="p">)</span><span class="si">}</span><span class="s2"> are listed as both prognostic and forcing"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="o">*</span><span class="n">d</span><span class="o">.</span><span class="n">prognostic</span><span class="p">,</span> <span class="o">*</span><span class="n">d</span><span class="o">.</span><span class="n">forcing</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">d</span><span class="o">.</span><span class="n">prognostic</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="o">+</span> <span class="n">d</span><span class="o">.</span><span class="n">forcing</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> is listed more than once"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">d</span><span class="o">.</span><span class="n">mask_variable</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="o">*</span><span class="n">d</span><span class="o">.</span><span class="n">prognostic</span><span class="p">,</span> <span class="o">*</span><span class="n">d</span><span class="o">.</span><span class="n">forcing</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mask_variable </span><span class="si">{</span><span class="n">d</span><span class="o">.</span><span class="n">mask_variable</span><span class="si">!r}</span><span class="s2"> must be a prognostic or forcing variable"</span><span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"time_axis"</span><span class="p">,</span> <span class="s2">"train"</span><span class="p">,</span> <span class="s2">"valid"</span><span class="p">,</span> <span class="s2">"test"</span><span class="p">):</span>
+            <span class="n">_check_range</span><span class="p">(</span><span class="sa">f</span><span class="s2">"time.</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">name</span><span class="p">))</span>
+        <span class="n">_check_range</span><span class="p">(</span><span class="s2">"data.normalisation.fit_period"</span><span class="p">,</span> <span class="n">d</span><span class="o">.</span><span class="n">normalisation</span><span class="o">.</span><span class="n">fit_period</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">t</span><span class="o">.</span><span class="n">control</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">_check_range</span><span class="p">(</span><span class="s2">"time.control"</span><span class="p">,</span> <span class="n">t</span><span class="o">.</span><span class="n">control</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">t</span><span class="o">.</span><span class="n">control_repeats</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"time.control_repeats must be &gt;= 1"</span><span class="p">)</span>
+        <span class="n">axis_start</span><span class="p">,</span> <span class="n">axis_end</span> <span class="o">=</span> <span class="p">(</span><span class="n">_month</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">t</span><span class="o">.</span><span class="n">time_axis</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">)</span> <span class="ow">in</span> <span class="p">{</span>
+            <span class="s2">"normalisation fit_period"</span><span class="p">:</span> <span class="n">d</span><span class="o">.</span><span class="n">normalisation</span><span class="o">.</span><span class="n">fit_period</span><span class="p">,</span>
+            <span class="s2">"train"</span><span class="p">:</span> <span class="n">t</span><span class="o">.</span><span class="n">train</span><span class="p">,</span>
+            <span class="s2">"valid"</span><span class="p">:</span> <span class="n">t</span><span class="o">.</span><span class="n">valid</span><span class="p">,</span>
+            <span class="s2">"test"</span><span class="p">:</span> <span class="n">t</span><span class="o">.</span><span class="n">test</span><span class="p">,</span>
+        <span class="p">}</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">_month</span><span class="p">(</span><span class="n">start</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">axis_start</span> <span class="ow">or</span> <span class="n">_month</span><span class="p">(</span><span class="n">end</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">axis_end</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">start</span><span class="si">}</span><span class="s2">..</span><span class="si">{</span><span class="n">end</span><span class="si">}</span><span class="s2"> lies outside time_axis </span><span class="si">{</span><span class="n">t</span><span class="o">.</span><span class="n">time_axis</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">w</span><span class="o">.</span><span class="n">n_prior</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"window.n_prior must be &gt;= 1"</span><span class="p">)</span>
+        <span class="n">n_free</span><span class="p">,</span> <span class="n">n_trained</span> <span class="o">=</span> <span class="n">rollout_spec</span><span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">rollout_steps</span><span class="p">,</span> <span class="s2">"window.rollout_steps"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">n_free</span> <span class="o">+</span> <span class="n">n_trained</span> <span class="o">&gt;</span> <span class="n">w</span><span class="o">.</span><span class="n">posterior_steps</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"window.rollout_steps must total at most posterior_steps"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">w</span><span class="o">.</span><span class="n">valid_rollout_steps</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="n">w</span><span class="o">.</span><span class="n">valid_rollout_steps</span> <span class="o">&lt;=</span> <span class="n">w</span><span class="o">.</span><span class="n">posterior_steps</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"window.valid_rollout_steps must be between 1 and posterior_steps"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">w</span><span class="o">.</span><span class="n">rollout_schedule</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="mi">0</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">w</span><span class="o">.</span><span class="n">rollout_schedule</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"window.rollout_schedule must define epoch 0"</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">epoch</span><span class="p">,</span> <span class="n">steps</span> <span class="ow">in</span> <span class="n">w</span><span class="o">.</span><span class="n">rollout_schedule</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="k">if</span> <span class="nb">sum</span><span class="p">(</span><span class="n">rollout_spec</span><span class="p">(</span><span class="n">steps</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"rollout_schedule[</span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s2">]"</span><span class="p">))</span> <span class="o">&gt;</span> <span class="n">w</span><span class="o">.</span><span class="n">posterior_steps</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"rollout_schedule[</span><span class="si">{</span><span class="n">epoch</span><span class="si">}</span><span class="s2">] = </span><span class="si">{</span><span class="n">steps</span><span class="si">}</span><span class="s2"> totals more than posterior_steps"</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="s2">"global_closure"</span> <span class="ow">in</span> <span class="n">lo</span><span class="o">.</span><span class="n">terms</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"loss.terms['global_closure'] is now 'heat_closure' (see loss.closures)"</span><span class="p">)</span>
+        <span class="n">known</span> <span class="o">=</span> <span class="p">(</span><span class="o">*</span><span class="n">KNOWN_LOSS_TERMS</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="n">b</span> <span class="o">+</span> <span class="n">CLOSURE_SUFFIX</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">lo</span><span class="o">.</span><span class="n">closures</span><span class="p">))</span>
+        <span class="n">unknown</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">lo</span><span class="o">.</span><span class="n">terms</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">known</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown loss terms </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">unknown</span><span class="p">)</span><span class="si">}</span><span class="s2">; use </span><span class="si">{</span><span class="n">known</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">_is_active</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">lo</span><span class="o">.</span><span class="n">terms</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"All loss weights are zero -- at least one loss term must be active"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">weight</span> <span class="ow">in</span> <span class="n">lo</span><span class="o">.</span><span class="n">terms</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">weight</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">))</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">weight</span><span class="p">)</span> <span class="o">!=</span> <span class="n">w</span><span class="o">.</span><span class="n">posterior_steps</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"loss.terms[</span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">] has </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">weight</span><span class="p">)</span><span class="si">}</span><span class="s2"> entries, expected posterior_steps"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">lo</span><span class="o">.</span><span class="n">step_weights</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">lo</span><span class="o">.</span><span class="n">step_weights</span><span class="p">)</span> <span class="o">!=</span> <span class="n">w</span><span class="o">.</span><span class="n">posterior_steps</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"loss.step_weights must have posterior_steps entries"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">sum</span><span class="p">(</span><span class="n">lo</span><span class="o">.</span><span class="n">step_weights</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"loss.step_weights must not sum to zero"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">budget</span><span class="p">,</span> <span class="n">closure</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">active_closures</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">closure</span><span class="o">.</span><span class="n">content_variable</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">d</span><span class="o">.</span><span class="n">prognostic</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">budget</span><span class="si">}{</span><span class="n">CLOSURE_SUFFIX</span><span class="si">}</span><span class="s2"> needs </span><span class="si">{</span><span class="n">closure</span><span class="o">.</span><span class="n">content_variable</span><span class="si">!r}</span><span class="s2"> among the prognostic variables"</span>
+                <span class="p">)</span>
+            <span class="k">if</span> <span class="n">closure</span><span class="o">.</span><span class="n">flux_variable</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">d</span><span class="o">.</span><span class="n">forcing</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">budget</span><span class="si">}{</span><span class="n">CLOSURE_SUFFIX</span><span class="si">}</span><span class="s2"> needs </span><span class="si">{</span><span class="n">closure</span><span class="o">.</span><span class="n">flux_variable</span><span class="si">!r}</span><span class="s2"> among the forcing variables"</span>
+                <span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">m</span><span class="o">.</span><span class="n">arch</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">KNOWN_ARCHITECTURES</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown arch </span><span class="si">{</span><span class="n">m</span><span class="o">.</span><span class="n">arch</span><span class="si">!r}</span><span class="s2">; use </span><span class="si">{</span><span class="n">KNOWN_ARCHITECTURES</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">m</span><span class="o">.</span><span class="n">arch</span> <span class="o">==</span> <span class="s2">"samudra"</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">samudra_ch_width</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">samudra_dilation</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">samudra_ch_width</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"model.samudra_ch_width and samudra_dilation need one entry per level (at least 2)"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">m</span><span class="o">.</span><span class="n">width_multiplier</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"model.width_multiplier must be &gt;= 1"</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">tr</span><span class="o">.</span><span class="n">batch_size</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">tr</span><span class="o">.</span><span class="n">accumulate_grad_batches</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"train.batch_size and train.accumulate_grad_batches must be &gt;= 1"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">tr</span><span class="o">.</span><span class="n">rollout_steps_in_memory</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"train.rollout_steps_in_memory must be &gt;= 0"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">tr</span><span class="o">.</span><span class="n">lr_scheduler</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"cosine"</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"train.lr_scheduler must be None or 'cosine'"</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">paradigm</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">KNOWN_PARADIGMS</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown paradigm </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">paradigm</span><span class="si">!r}</span><span class="s2">; use </span><span class="si">{</span><span class="n">KNOWN_PARADIGMS</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">e</span><span class="p">,</span> <span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ensemble</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">diffusion</span>
+        <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">noise_channels</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">e</span><span class="o">.</span><span class="n">train_members</span> <span class="o">&lt;</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">e</span><span class="o">.</span><span class="n">eval_members</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"ensemble needs noise_channels &gt;= 1, train_members &gt;= 2 and eval_members &gt;= 1"</span><span class="p">)</span>
+        <span class="n">crps_active</span> <span class="o">=</span> <span class="n">_is_active</span><span class="p">(</span><span class="n">lo</span><span class="o">.</span><span class="n">terms</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"crps"</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">crps_active</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">paradigm</span> <span class="o">!=</span> <span class="s2">"crps_ensemble"</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"The 'crps' loss term needs paradigm='crps_ensemble' (an ensemble to score)"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">paradigm</span> <span class="o">==</span> <span class="s2">"crps_ensemble"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">crps_active</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"paradigm='crps_ensemble' needs an active 'crps' loss term"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">paradigm</span> <span class="o">==</span> <span class="s2">"crps_ensemble"</span> <span class="ow">and</span> <span class="n">_is_active</span><span class="p">(</span><span class="n">lo</span><span class="o">.</span><span class="n">terms</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"local_mse"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"paradigm='crps_ensemble': drop 'local_mse' (it pulls every member to the mean)"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">df</span><span class="o">.</span><span class="n">sampler_steps</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">df</span><span class="o">.</span><span class="n">sigma_min</span> <span class="o">&lt;</span> <span class="n">df</span><span class="o">.</span><span class="n">sigma_max</span> <span class="ow">or</span> <span class="n">df</span><span class="o">.</span><span class="n">rho</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"diffusion needs sampler_steps &gt;= 1, 0 &lt; sigma_min &lt; sigma_max and rho &gt; 0"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">paradigm</span> <span class="o">==</span> <span class="s2">"diffusion"</span><span class="p">:</span>
+            <span class="n">specs</span> <span class="o">=</span> <span class="p">[</span><span class="n">w</span><span class="o">.</span><span class="n">rollout_steps</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">rollout_schedule</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">values</span><span class="p">()]</span>
+            <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">rollout_spec</span><span class="p">(</span><span class="n">spec</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">spec</span> <span class="ow">in</span> <span class="n">specs</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"paradigm='diffusion' trains one step at a time: rollout steps must be 1 or [n_free, 1]"</span><span class="p">)</span></div>
+
+
+    <span class="c1"># --------------------------------------------------------------- utilities</span>
+<div class="viewcode-block" id="ExperimentConfig.active_closures">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.ExperimentConfig.active_closures">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">active_closures</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""{budget: ClosureConfig} for every "&lt;budget&gt;_closure" term with a non-zero weight."""</span>
+        <span class="n">lo</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">loss</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="n">budget</span><span class="p">:</span> <span class="n">closure</span>
+            <span class="k">for</span> <span class="n">budget</span><span class="p">,</span> <span class="n">closure</span> <span class="ow">in</span> <span class="n">lo</span><span class="o">.</span><span class="n">closures</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">_is_active</span><span class="p">(</span><span class="n">lo</span><span class="o">.</span><span class="n">terms</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">budget</span> <span class="o">+</span> <span class="n">CLOSURE_SUFFIX</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+        <span class="p">}</span></div>
+
+
+<div class="viewcode-block" id="ExperimentConfig.with_changes">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.ExperimentConfig.with_changes">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">with_changes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">changes</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        A validated copy with some settings changed, e.g. for a training branch:</span>
+
+<span class="sd">            cfg.with_changes(paradigm="crps_ensemble", train={"max_epochs": 30, "run_dir": ...})</span>
+
+<span class="sd">        A dict updates the named fields of that section; anything else replaces</span>
+<span class="sd">        the attribute.</span>
+<span class="sd">        """</span>
+        <span class="n">updates</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">changes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">current</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">is_dataclass</span><span class="p">(</span><span class="n">current</span><span class="p">):</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">current</span><span class="p">,</span> <span class="o">**</span><span class="n">value</span><span class="p">)</span>
+            <span class="n">updates</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+        <span class="k">return</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">updates</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="ExperimentConfig.to_dict">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.ExperimentConfig.to_dict">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">asdict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="ExperimentConfig.save">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.ExperimentConfig.save">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Write the config as JSON (e.g. next to a checkpoint)."""</span>
+        <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(),</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="nb">str</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="ExperimentConfig.load">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.ExperimentConfig.load">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">path</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The config written by save() (e.g. a training stage's run_dir/config.json), validated."""</span>
+        <span class="n">raw</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
+        <span class="k">for</span> <span class="n">section</span><span class="p">,</span> <span class="n">fields</span> <span class="ow">in</span> <span class="n">RETIRED_FIELDS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">field_name</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">:</span>
+                <span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">section</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">field_name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">sections</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"data"</span><span class="p">:</span> <span class="n">DataConfig</span><span class="p">,</span> <span class="s2">"time"</span><span class="p">:</span> <span class="n">TimeConfig</span><span class="p">,</span> <span class="s2">"window"</span><span class="p">:</span> <span class="n">WindowConfig</span><span class="p">,</span> <span class="s2">"loss"</span><span class="p">:</span> <span class="n">LossConfig</span><span class="p">,</span>
+            <span class="s2">"model"</span><span class="p">:</span> <span class="n">ModelConfig</span><span class="p">,</span> <span class="s2">"train"</span><span class="p">:</span> <span class="n">TrainConfig</span><span class="p">,</span> <span class="s2">"eval"</span><span class="p">:</span> <span class="n">EvalConfig</span><span class="p">,</span>
+            <span class="s2">"ensemble"</span><span class="p">:</span> <span class="n">EnsembleConfig</span><span class="p">,</span> <span class="s2">"diffusion"</span><span class="p">:</span> <span class="n">DiffusionConfig</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">raw</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"data"</span><span class="p">:</span>
+                <span class="c1"># strategy and area_weight are retired: every saved run used "Spatial_climatology", now the only one.</span>
+                <span class="n">normalisation</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="k">else</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">value</span><span class="p">[</span><span class="s2">"normalisation"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+                                 <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"strategy"</span><span class="p">,</span> <span class="s2">"area_weight"</span><span class="p">)}</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">DataConfig</span><span class="p">(</span><span class="o">**</span><span class="p">{</span><span class="o">**</span><span class="n">value</span><span class="p">,</span> <span class="s2">"normalisation"</span><span class="p">:</span> <span class="n">NormalisationConfig</span><span class="p">(</span><span class="o">**</span><span class="n">normalisation</span><span class="p">)})</span>
+            <span class="k">elif</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"loss"</span><span class="p">:</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">LossConfig</span><span class="p">(</span><span class="o">**</span><span class="p">{</span><span class="o">**</span><span class="n">value</span><span class="p">,</span> <span class="s2">"closures"</span><span class="p">:</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">ClosureConfig</span><span class="p">(</span><span class="o">**</span><span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">value</span><span class="p">[</span><span class="s2">"closures"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()}})</span>
+            <span class="k">elif</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"window"</span> <span class="ow">and</span> <span class="n">value</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rollout_schedule"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># JSON object keys are strings: epochs back to integers.</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">WindowConfig</span><span class="p">(</span><span class="o">**</span><span class="p">{</span><span class="o">**</span><span class="n">value</span><span class="p">,</span> <span class="s2">"rollout_schedule"</span><span class="p">:</span> <span class="p">{</span><span class="nb">int</span><span class="p">(</span><span class="n">k</span><span class="p">):</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">value</span><span class="p">[</span><span class="s2">"rollout_schedule"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()}})</span>
+            <span class="k">elif</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"time"</span><span class="p">:</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">TimeConfig</span><span class="p">(</span><span class="o">**</span><span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="k">else</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
+            <span class="k">elif</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">sections</span><span class="p">:</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">sections</span><span class="p">[</span><span class="n">name</span><span class="p">](</span><span class="o">**</span><span class="n">value</span><span class="p">)</span>
+            <span class="n">values</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="o">**</span><span class="n">values</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="ExperimentConfig.data_contract">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.ExperimentConfig.data_contract">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">data_contract</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The settings that determine the cached normalised fields.</span>
+
+<span class="sd">        Changing any of these builds a new cache. Windows, splits, the model and</span>
+<span class="sd">        the losses are NOT part of it: they are applied to the cached fields</span>
+<span class="sd">        at run time, so changing them never needs a rebuild.</span>
+<span class="sd">        """</span>
+        <span class="n">d</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"path"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()),</span>
+            <span class="s2">"prognostic"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">prognostic</span><span class="p">),</span>
+            <span class="s2">"forcing"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">forcing</span><span class="p">),</span>
+            <span class="s2">"mask_variable"</span><span class="p">:</span> <span class="n">d</span><span class="o">.</span><span class="n">mask_variable</span><span class="p">,</span>
+            <span class="s2">"area_variable"</span><span class="p">:</span> <span class="n">d</span><span class="o">.</span><span class="n">area_variable</span><span class="p">,</span>
+            <span class="s2">"grid_path"</span><span class="p">:</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">d</span><span class="o">.</span><span class="n">grid_path</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">grid_path</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()),</span>
+            <span class="s2">"normalisation"</span><span class="p">:</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">asdict</span><span class="p">(</span><span class="n">d</span><span class="o">.</span><span class="n">normalisation</span><span class="p">),</span>
+            <span class="s2">"time_axis"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">time</span><span class="o">.</span><span class="n">time_axis</span><span class="p">),</span>
+        <span class="p">}</span></div>
+
+
+<div class="viewcode-block" id="ExperimentConfig.data_hash">
+<a class="viewcode-back" href="../../appendix/library.html#Experiment.config.ExperimentConfig.data_hash">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">data_hash</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file_stamp</span><span class="o">=</span><span class="s2">""</span><span class="p">):</span>
+        <span class="n">payload</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data_contract</span><span class="p">(),</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="nb">str</span><span class="p">)</span> <span class="o">+</span> <span class="n">file_stamp</span>
+        <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha1</span><span class="p">(</span><span class="n">payload</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">12</span><span class="p">]</span></div>
+</div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_active</span><span class="p">(</span><span class="n">weight</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""True unless a loss weight is 0 (or a per-step list of zeros)."""</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">weight</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">w</span> <span class="o">!=</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">weight</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">weight</span> <span class="o">!=</span> <span class="mi">0</span>
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, ACCESS-OEm developers
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../_static/scripts/furo.js?v=5fa4622c"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=f281be69"></script>
+    </body>
+</html>
