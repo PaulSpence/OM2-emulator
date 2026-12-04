@@ -9,6 +9,9 @@ on:
   pull_request:
     types: [opened, reopened, synchronize, closed]
   workflow_dispatch:
+  # Daily too: the API pages come from setonix's src, which changes without a push here.
+  schedule:
+    - cron: "0 18 * * *"
 
 permissions:
   contents: read
