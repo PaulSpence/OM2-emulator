@@ -50,6 +50,7 @@ class PartialConv2d(nn.Module):
         self.mask_conv.weight.data[:] = 1.0
         self.mask_conv.requires_grad_(False)
         self.kernel_area = kernel_size * kernel_size
+        self.eps = 1e-6                     # keeps (cells / ocean cells) finite; windows with no ocean give 0 anyway
 
     def forward(self, x, mask):
         p = self.padding
@@ -68,7 +69,7 @@ class PartialConv2d(nn.Module):
 
         # 2 and 3. Convolve the ocean cells only, and scale up by (cells / ocean cells) in each window.
         ocean_cells = self.mask_conv(mask)
-        scale = torch.where(ocean_cells > 0, self.kernel_area / (ocean_cells + 1e-6), torch.zeros_like(ocean_cells))
+        scale = torch.where(ocean_cells > 0, self.kernel_area / (ocean_cells + self.eps), torch.zeros_like(ocean_cells))
         new_mask = (ocean_cells > 0).to(mask.dtype)
         return self.conv(x * mask) * scale, new_mask
 

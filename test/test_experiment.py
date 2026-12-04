@@ -1075,12 +1075,22 @@ def test_unet_sees_its_true_neighbours_across_the_tripole_fold():
     of the field (a 2h-row grid on which the fold is an ordinary interior seam) and the UNet's output on
     the top rows must be the same as on the folded h-row grid, at every resolution level. With a 3x3
     stride-2 layer the 1/4 resolution grid was not symmetric about the fold, so it was not.
+
+    The fold padding gives a layer the mirror of the features below the fold, while the stacked image
+    computes features on mirrored inputs; the two agree only if every kernel is unchanged by a 180 degree
+    rotation. So the kernels are made so: the test checks the grids' geometry (alignment of the coarse
+    grids and of the upsampling about the fold), which is what the fold padding is for.
     """
-    from Emulator import UNet
+    from Emulator import PartialConv2d, UNet
 
     torch.manual_seed(0)
     h, w = 64, 32  # far enough from the south edge that the UNet's receptive field does not reach it
     unet = UNet(input_channel_count=3, output_channel_count=2).eval()
+    with torch.no_grad():
+        for layer in unet.modules():
+            if isinstance(layer, PartialConv2d):
+                k = layer.conv.weight
+                k.copy_((k + k.flip(-2, -1)) / 2)
     x = torch.randn(1, 3, h, w)
     mask = (torch.rand(1, 1, h, w) > 0.3).float()
 
@@ -1944,7 +1954,7 @@ def test_open_ocean_fluxes_respond_to_the_surface_as_bulk_formulae_should():
     from Experiment import open_ocean_fluxes
 
     def fluxes(sst=293.15, uas=8.0, u_ocean=0.0):
-        t = lambda x: torch.tensor([[float(x)]], dtype=torch.float64)
+        t = lambda x: torch.tensor([[[float(x)]]], dtype=torch.float64)       # (B, records, cells)
         return open_ocean_fluxes(t(290.0), t(0.009), t(uas), t(0.0), t(101325.0), t(sst), t(u_ocean), t(0.0))[0, :, 0, 0]
 
     base = fluxes()
