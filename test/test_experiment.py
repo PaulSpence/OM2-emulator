@@ -1961,8 +1961,9 @@ def test_open_ocean_fluxes_respond_to_the_surface_as_bulk_formulae_should():
     warm = fluxes(sst=295.15)
     # A warmer sea loses more heat and evaporates more (both fluxes are positive INTO the ocean).
     assert warm[0] < base[0] < 0 and warm[1] < base[1] < 0
-    # Large-Yeager magnitudes: a 2 K warmer sea loses tens of W/m2 more.
-    assert 10.0 < float(base[0] - warm[0]) < 100.0
+    # Large-Yeager magnitudes: a 2 K warmer sea loses ~100 W/m2 more at 8 m/s (latent ~60, sensible ~20,
+    # longwave ~11, plus the less stable air's larger transfer coefficients; the code gives 109).
+    assert 50.0 < float(base[0] - warm[0]) < 150.0
     # The stress pushes the ocean along the wind, and depends on the wind RELATIVE to the current.
     assert base[2] > 0 and abs(float(base[3])) < 1e-12
     assert 0 < fluxes(u_ocean=1.0)[2] < base[2]
