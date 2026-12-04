@@ -45,7 +45,8 @@ if ! squeue -u "$USER" -h -n om2-native | grep -q .; then
 from pathlib import Path
 rerun, native = Path('$RERUN'), Path('$NATIVE')
 pulled = {int(p.parent.name) for p in rerun.glob('*/.pulled')}
-# as native.pending_years: a year is ingested once the next year has been pulled (its last state is stamped there)
+# as native.pending_years: a year is ingested once the next year has been pulled (its last state is stamped there;
+# 2018, the rerun's last year, at once: native.LAST_RERUN_YEAR)
 ready = sum(1 for y in pulled if not (native / f'year_{y}.pt').exists() and (y + 1 in pulled or y == 2018))
 print(ready)")
     if [ "${PENDING:-0}" -gt 0 ]; then

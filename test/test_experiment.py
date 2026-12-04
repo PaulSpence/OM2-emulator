@@ -2429,3 +2429,37 @@ def test_native_restoring_target_is_the_month_at_mid_month_and_linear_between():
     # half way between the middles of January and February
     between = int((15.5 + 14.75) * STEPS_PER_DAY)
     np.testing.assert_allclose(grid.restoring_target([between])[0], 0.5, atol=0.01)
+
+
+def test_partial_conv_fold_sign_flips_vector_inputs_across_the_fold_only():
+    """fold_sign -1 changes only the outputs whose window reaches over the fold, and turns a vector component that
+    reverses across the fold (x(top, i) = -x(top, n-1-i), the same physical flow) into a continuous one."""
+    from Emulator import PartialConv2d
+
+    torch.manual_seed(0)
+    plain = PartialConv2d(2, 3, kernel_size=3, padding=1)
+    flipped = PartialConv2d(2, 3, kernel_size=3, padding=1, fold_sign=[1.0, -1.0])
+    flipped.load_state_dict(plain.state_dict())
+    x, mask = torch.randn(1, 2, H, W), torch.ones(1, 1, H, W)
+    a, b = plain(x, mask)[0], flipped(x, mask)[0]
+    torch.testing.assert_close(a[..., :-1, :], b[..., :-1, :])        # every row but the top is unchanged
+    assert not torch.allclose(a[..., -1, :], b[..., -1, :])
+    scalar_only = x.clone()
+    scalar_only[:, 1] = 0                                              # nothing in the flipped channel: no change
+    torch.testing.assert_close(plain(scalar_only, mask)[0], flipped(scalar_only, mask)[0])
+
+
+def test_native_dissipation_exchanges_across_the_fold_and_keeps_scalar_sums():
+    from Experiment.native import NativeDissipation
+
+    d = NativeDissipation(torch.ones(4, 8), 0.05)
+    z = torch.zeros(1, 6, 4, 8)
+    z[0, 2, -1, 1] = 1.0                       # SST at top-row cell 1: its fold neighbour is cell 8 - 1 - 1 = 6
+    z[0, 4, -1, 1] = 1.0                       # u there: changes sign across the fold
+    z[0, 0] = torch.randn(4, 8)                # a column: never diffused
+    out = d(z)
+    assert out[0, 2, -1, 6] == pytest.approx(0.05)
+    assert out[0, 4, -1, 6] == pytest.approx(-0.05)
+    assert out[0, 2, -1, 1] == pytest.approx(1 - 4 * 0.05)     # east, west, south and fold neighbours
+    assert float(out[0, 2].sum()) == pytest.approx(1.0)        # symmetric exchange: the sum is kept
+    torch.testing.assert_close(out[:, :2], z[:, :2])

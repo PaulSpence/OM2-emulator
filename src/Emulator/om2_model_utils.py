@@ -29,16 +29,21 @@ class PartialConv2d(nn.Module):
            seam acted as a coastline neither side could see across; in the autoregressive OHC emulator
            98% of the fastest-growing perturbation sat at that seam.)
          * north: the tripole fold. Top-row cell i neighbours top-row cell nx - 1 - i, so the ghost rows
-           above the top row are the top rows reversed in x and in y.
+           above the top row are the top rows reversed in x and in y. Across the fold the grid's x and y
+           directions reverse, so a vector's grid components change sign there: fold_sign (C_in,), -1 for
+           the input channels that are such components (u, v, the wind stress), multiplies the ghost rows.
+           Only for raw inputs: a deeper layer's features are mixtures, with no sign to flip.
          * south (Antarctica): rows of zeros, marked as land, so the edge acts as a coastline.
     2. Convolve x * mask, i.e. with land set to 0.
     3. Multiply by (cells in the window) / (ocean cells in the window), so values next to a coast are
        not damped by the land around them. 0 where the window holds no ocean cell.
     """
 
-    def __init__(self, in_ch, out_ch, kernel_size=3, stride=1, padding=1):
+    def __init__(self, in_ch, out_ch, kernel_size=3, stride=1, padding=1, fold_sign=None):
         super().__init__()
         self.padding = padding
+        self.register_buffer("fold_sign", None if fold_sign is None else
+                             torch.as_tensor(fold_sign, dtype=torch.float32).view(-1, 1, 1), persistent=False)
         self.conv = nn.Conv2d(in_ch, out_ch, kernel_size=kernel_size, stride=stride)
         # Counts the ocean cells in every window: all-ones weights, never trained.
         self.mask_conv = nn.Conv2d(1, 1, kernel_size=kernel_size, stride=stride, bias=False)
@@ -53,6 +58,8 @@ class PartialConv2d(nn.Module):
         # columns], i.e. longitude wraps around. Built with torch.cat only: the same values as
         # F.pad(mode="circular"), which copies with a slow strided kernel (training step 9% faster).
         x_fold = torch.flip(x[..., -p:, :], dims=(-2, -1))
+        if self.fold_sign is not None:
+            x_fold = x_fold * self.fold_sign.to(x_fold.dtype)
         x = torch.cat([x.new_zeros(*x.shape[:-2], p, x.shape[-1]), x, x_fold], dim=-2)
         x = torch.cat([x[..., -p:], x, x[..., :p]], dim=-1)
         mask_fold = torch.flip(mask[..., -p:, :], dims=(-2, -1))
@@ -249,7 +256,10 @@ class UNet(nn.Module):
     width_channel_count defaults to input_channel_count. Setting it lets extra inputs (the noise
     channels of the CRPS ensemble) leave every layer but the first unchanged, so a trained network's
     weights still fit. width_multiplier must be >= 2 for the first layer to carry every signed input
-    through its ReLU (each needs a +/- pair of channels).
+    through its ReLU (each needs a +/- pair of channels). vector_inputs: the input channels that are grid
+    components of vectors (u, v, wind stress); the first layer's fold padding flips their sign
+    (PartialConv2d fold_sign). Without it, the native free runs' currents ran away next to the fold
+    (u 1.09 m/s at 89.8N where ACCESS-OM2 has ~0.001) and the columns there drifted out of range.
 
     Design notes:
       * The bottleneck (enc3a-c) and the first decoder layer (dec1a-c) are each three 3x3 convolutions
@@ -270,8 +280,13 @@ class UNet(nn.Module):
                  input_channel_count=2,
                  output_channel_count=2,
                  width_multiplier=4,
-                 width_channel_count=None):
+                 width_channel_count=None,
+                 vector_inputs=()):
         super().__init__()
+        fold_sign = None
+        if len(vector_inputs):
+            fold_sign = torch.ones(input_channel_count)
+            fold_sign[list(vector_inputs)] = -1.0
 
         # Channel widths, scaled from the number of (physical) input channels.
         width1 = int(round(width_multiplier * (width_channel_count or input_channel_count)))  # 1/2 resolution
@@ -279,7 +294,7 @@ class UNet(nn.Module):
         latent_width = 4 * width1                                                               # bottleneck
 
         # ---------- Encoder ----------
-        self.enc1 = PartialConv2d(input_channel_count, width1, kernel_size=4, stride=2, padding=1)
+        self.enc1 = PartialConv2d(input_channel_count, width1, kernel_size=4, stride=2, padding=1, fold_sign=fold_sign)
         self.enc2 = PartialConv2d(width1, width2, kernel_size=4, stride=2, padding=1)
         # Bottleneck: three 3x3 layers, the receptive field of one 7x7.
         self.enc3a = PartialConv2d(width2, width2, kernel_size=3, stride=1, padding=1)

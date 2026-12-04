@@ -89,7 +89,7 @@ def build(device):
     # 4 states x 6 + 5 forcings; widths as the monthly network's 16 physical inputs (2 states + 4 forcings)
     n_inputs, n_width = 4 * 6 + len(nat.FLUXES), 16
     unet = UNet(input_channel_count=n_inputs, output_channel_count=6, width_multiplier=WIDTH_MULTIPLIER,
-                width_channel_count=n_width)
+                width_channel_count=n_width, vector_inputs=nat.NETWORK_VECTOR_INPUTS)
     with torch.no_grad():                       # persistence start: the network's change is 0 everywhere
         unet.dec3.conv.weight.zero_()
         unet.dec3.conv.bias.zero_()
@@ -118,7 +118,7 @@ def training_days(years):
     """The days a rollout may start on (global day index), with 60 days of memory before them, and the newest year's
     days repeated so that it is drawn as often as all the others together."""
     first_day = nat.year_start_step(min(years)) // nat.STEPS_PER_DAY + nat.MEMORY_DAYS + 1
-    days = torch.arange(first_day, (nat.year_start_step(max(years)) + nat.steps_in_year(max(years))) // nat.STEPS_PER_DAY - 1)
+    days = torch.arange(first_day, (nat.year_start_step(max(years)) + nat.ingested_steps(max(years))) // nat.STEPS_PER_DAY - 1)
     newest = days[days >= nat.year_start_step(max(years)) // nat.STEPS_PER_DAY]
     if len(years) > 1:
         days = torch.cat([days, newest.repeat(max(1, (len(days) - len(newest)) // max(1, len(newest))))])
@@ -173,7 +173,7 @@ def main():
         scaler.load_state_dict(saved["scaler"])
         state = saved["state"]
     start_days = training_days(train_years)
-    last_step = nat.year_start_step(max(train_years)) + nat.steps_in_year(max(train_years)) - 1
+    last_step = nat.year_start_step(max(train_years)) + nat.ingested_steps(max(train_years)) - 1
     rollouts = nat.PersistentRollouts(data, ROLLOUTS_PER_GPU, 1, device, coupler.to_grid, coupler.at_ocean,
                                       torch.Generator().manual_seed(state["updates"] * 997 + rank))
     rollouts.start(start_days, max_age_steps(state["updates"]))

@@ -10,7 +10,7 @@
 #SBATCH --exclusive
 #SBATCH --gres=gpu:8
 #SBATCH --ntasks-per-node=8
-#SBATCH --time=06:00:00
+#SBATCH --time=16:00:00
 #SBATCH --output=/scratch/pawsey0364/txs156/OM2-emulator/native/logs/pool_train_%j.log
 set -euo pipefail
 REPO=/software/projects/pawsey0364/txs156/OM2-emulator
@@ -36,6 +36,8 @@ echo "staged in $(( $(date +%s) - START )) s"
 export MIOPEN_FIND_MODE=FAST MIOPEN_USER_DB_PATH=/tmp/miopen/db MIOPEN_CUSTOM_CACHE_DIR=/tmp/miopen/cache AMD_COMGR_CACHE_DIR=/tmp/miopen/comgr
 export TRITON_CACHE_DIR=/tmp/triton_$SLURM_JOB_ID TORCHINDUCTOR_CACHE_DIR=/tmp/inductor_$SLURM_JOB_ID PYTORCH_ALLOC_CONF=expandable_segments:True
 srun -N "$SLURM_NNODES" --ntasks-per-node=1 bash -c "mkdir -p /tmp/miopen; cp -r /scratch/pawsey0364/txs156/.miopen_cache/. /tmp/miopen/ 2>/dev/null || true"
+# HDF5 file locks on /software (NFS) can hang every reader (seen 2026-12-04); the data is read-only.
+export HDF5_USE_FILE_LOCKING=FALSE
 module load pytorch/2.13.0-rocm7.2.4
 export MASTER_ADDR=$(scontrol show hostnames "$SLURM_JOB_NODELIST" | head -n 1)
 srun -N "$SLURM_NNODES" -n "$SLURM_NTASKS" -c 8 --gres=gpu:8 bash -c "source $VENV/bin/activate; cd $REPO/src; python -u -m Experiment.native_pool"

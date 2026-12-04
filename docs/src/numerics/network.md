@@ -25,7 +25,10 @@ multiplier 4. Design choices that mattered:
   rescaled by (window size)/(ocean cells in it), so coasts are not damped.
 - **Grid-aware padding**: longitude wraps around (with non-periodic padding the seam acted as a coastline and held
   98% of the fastest-growing perturbation), and the northern edge follows the **tripole fold** (row $j$, column $i$
-  neighbours column $n-1-i$ across the fold).
+  neighbours column $n-1-i$ across the fold). Across the fold the grid's directions reverse, so the first layer
+  flips the sign of the vector inputs there (u, v, the wind stress: `UNet(vector_inputs=...)`). Without it the
+  native free runs' currents ran away next to the fold (u ~1 m/s at 89.8°N, where ACCESS-OM2 has ~0.001) and the
+  columns there drifted out of range. Deeper layers' features are mixtures, with no sign to flip: they are copied.
 - **4×4 stride-2 layers**, so every coarse grid stays symmetric about the fold.
 - **The output layer sees only decoder features**, not the raw input: fed the input too, it learned a sharpening
   stencil that grew grid-scale noise by ~17% a step.
