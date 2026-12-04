@@ -30,6 +30,12 @@ Every name: {ref}`genindex`.
 .. automodule:: Experiment.native_train
 ```
 
+### Free runs
+
+```{eval-rst}
+.. automodule:: Experiment.native_freerun
+```
+
 ## Daily emulator
 
 ```{eval-rst}
